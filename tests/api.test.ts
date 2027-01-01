@@ -66,6 +66,14 @@ describe('ChatGPT memory import', () => {
     // The same item again is skipped as a duplicate.
     const again = await agent.post('/api/chatgpt-import/commit').send({ section: 'journal', items: parsed.body.items });
     expect(again.body).toMatchObject({ created: 0, duplicates: 1 });
+
+    // The saved title is added to the prompt so ChatGPT does not repeat it.
+    const refreshed = await agent.get('/api/chatgpt-import/sections');
+    const journalPrompt = refreshed.body.items.find((s: any) => s.id === 'journal').prompt;
+    expect(journalPrompt).toContain('Already saved in my LittleHome');
+    expect(journalPrompt).toContain('- Camping trip');
+    const goalsPrompt = refreshed.body.items.find((s: any) => s.id === 'goals').prompt;
+    expect(goalsPrompt).not.toContain('Camping trip');
   });
 
   it('imports goals, resolutions, people, books and wishlist items with clean fields', async () => {

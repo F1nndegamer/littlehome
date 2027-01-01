@@ -35,6 +35,7 @@ interface SectionDef {
   label: string;
   description: string;
   prompt: string;
+  table: string;
   keyField: 'title' | 'name';
   normalize: (raw: unknown) => Record<string, unknown> | null;
   dedupe: (db: DB, userId: string, item: Record<string, unknown>) => boolean;
@@ -112,6 +113,7 @@ export const SECTIONS: SectionDef[] = [
     id: 'journal',
     label: 'Journal',
     description: 'Things you told ChatGPT about your days, feelings or events.',
+    table: 'journal_entries',
     keyField: 'title',
     prompt: `${RULES}
 
@@ -153,6 +155,7 @@ Field notes:
     id: 'goals',
     label: 'Goals',
     description: 'Short or long term goals you talked about.',
+    table: 'goals',
     keyField: 'title',
     prompt: `${RULES}
 
@@ -201,6 +204,7 @@ Field notes:
     id: 'resolutions',
     label: 'Resolutions',
     description: 'New Year resolutions you made for a specific year.',
+    table: 'goals',
     keyField: 'title',
     prompt: `${RULES}
 
@@ -239,6 +243,7 @@ Field notes:
     id: 'projects',
     label: 'Projects',
     description: 'Things you are building, organising or making.',
+    table: 'projects',
     keyField: 'name',
     prompt: `${RULES}
 
@@ -271,6 +276,7 @@ Field notes:
     id: 'tasks',
     label: 'Tasks',
     description: 'Concrete actions you said you need to do.',
+    table: 'tasks',
     keyField: 'title',
     prompt: `${RULES}
 
@@ -310,6 +316,7 @@ Field notes:
     id: 'habits',
     label: 'Habits',
     description: 'Habits or routines you said you keep or want to keep.',
+    table: 'habits',
     keyField: 'name',
     prompt: `${RULES}
 
@@ -348,6 +355,7 @@ Field notes:
     id: 'notes',
     label: 'Notes',
     description: 'Facts, ideas or things you taught or told ChatGPT to remember.',
+    table: 'notes',
     keyField: 'title',
     prompt: `${RULES}
 
@@ -386,6 +394,7 @@ Field notes:
     id: 'books',
     label: 'Reading',
     description: 'Books you said you read, are reading or want to read.',
+    table: 'books',
     keyField: 'title',
     prompt: `${RULES}
 
@@ -426,6 +435,7 @@ Field notes:
     id: 'people',
     label: 'People',
     description: 'People in your life that you told ChatGPT about.',
+    table: 'people',
     keyField: 'name',
     prompt: `${RULES}
 
@@ -463,6 +473,7 @@ Field notes:
     id: 'memories',
     label: 'Memories',
     description: 'Events or moments from your life that you shared.',
+    table: 'memories',
     keyField: 'title',
     prompt: `${RULES}
 
@@ -502,6 +513,7 @@ Field notes:
     id: 'achievements',
     label: 'Achievements',
     description: 'Things you achieved or are proud of that you told ChatGPT.',
+    table: 'achievements',
     keyField: 'title',
     prompt: `${RULES}
 
@@ -540,6 +552,7 @@ Field notes:
     id: 'wishlist',
     label: 'Wishlist',
     description: 'Things you said you want to buy or do.',
+    table: 'wishlist_items',
     keyField: 'name',
     prompt: `${RULES}
 
@@ -620,13 +633,49 @@ function normalizeSection(section: SectionDef, raw: unknown): { items: Record<st
 
 // ---------------------------------------------------------------- router
 
+const EXISTING_LIMIT = 300;
+
+/** Titles or names already saved in a section, so ChatGPT does not send them again. */
+function existingTitles(db: DB, userId: string, section: SectionDef): string[] {
+  const rows = db
+    .prepare(
+      `SELECT ${section.keyField} AS k FROM ${section.table}
+       WHERE user_id = ? AND ${section.keyField} IS NOT NULL AND trim(${section.keyField}) != ''
+       LIMIT ${EXISTING_LIMIT}`,
+    )
+    .all(userId) as { k: string }[];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const row of rows) {
+    const text = String(row.k).replace(/\s+/g, ' ').trim().slice(0, 160);
+    const key = text.toLowerCase();
+    if (!text || seen.has(key)) continue;
+    seen.add(key);
+    out.push(text);
+  }
+  return out;
+}
+
+/** Add the saved titles to the prompt so ChatGPT leaves them out. */
+export function promptFor(db: DB, userId: string, section: SectionDef): string {
+  const existing = existingTitles(db, userId, section);
+  if (existing.length === 0) return section.prompt;
+  return `${section.prompt}\n\nAlready saved in my LittleHome for this section (do NOT include these again, and do NOT include the same event or fact written in other words):\n${existing.map((t) => `- ${t}`).join('\n')}`;
+}
+
 export function chatgptImportRouter(db: DB): Router {
   const r = Router();
   const uid = (req: unknown) => (req as AuthedRequest).userId!;
 
-  r.get('/sections', (_req, res) => {
+  r.get('/sections', (req, res) => {
+    const u = uid(req);
     res.json({
-      items: SECTIONS.map((s) => ({ id: s.id, label: s.label, description: s.description, prompt: s.prompt })),
+      items: SECTIONS.map((s) => ({
+        id: s.id,
+        label: s.label,
+        description: s.description,
+        prompt: promptFor(db, u, s),
+      })),
     });
   });
 

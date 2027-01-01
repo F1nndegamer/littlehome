@@ -113,6 +113,7 @@ export function ChatGPTImportPage() {
       setItems(null);
       setPicked(new Set());
       setAnswer('');
+      void sections.reload();
       window.dispatchEvent(new Event('lh:refresh'));
       toast(`Imported ${res.created} item${res.created === 1 ? '' : 's'} into ${section.label}`);
     } catch (err) {
@@ -150,7 +151,7 @@ export function ChatGPTImportPage() {
       {section && (
         <section className="card settings-section mb-3">
           <h3 className="mb-1">2. Copy this prompt into ChatGPT</h3>
-          <p className="small muted mb-2">The prompt tells ChatGPT to use only facts it knows about you. It must not guess or fill gaps. You can also ask it to export its saved memories first.</p>
+          <p className="small muted mb-2">The prompt tells ChatGPT to use only facts it knows about you. It must not guess or fill gaps. It also lists what is already saved here, so ChatGPT does not send the same item twice. You can also ask it to export its saved memories first.</p>
           <textarea className="input mono" readOnly rows={10} value={section.prompt} style={{ width: '100%', fontSize: 12 }} aria-label={`Prompt for ${section.label}`} />
           <div className="row wrap mt-2">
             <button type="button" className="btn" onClick={() => void copyPrompt()}>
