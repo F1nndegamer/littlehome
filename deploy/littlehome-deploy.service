@@ -1,0 +1,11 @@
+[Unit]
+Description=LittleHome auto-deploy (pull main, build, restart)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Run a copy, so a git reset of the repo cannot change the script while it runs.
+ExecStart=/bin/bash -c 'set -e; d="${XDG_RUNTIME_DIR:-/tmp}"; mkdir -p "$d"; cp "$HOME/littlehome/deploy/auto-deploy.sh" "$d/littlehome-auto-deploy.sh"; exec bash "$d/littlehome-auto-deploy.sh"'
+TimeoutStartSec=15min
+Nice=10

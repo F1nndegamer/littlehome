@@ -191,20 +191,34 @@ systemctl --user list-timers littlehome-backup.timer
 curl -s http://127.0.0.1:8787/api/health
 ```
 
-### Update / deploy procedure
+### Update / deploy procedure (automated)
 
-Build locally first, then copy runtime files. Never copy over the data folder.
+GitHub is the source of truth. The Pi has a Git checkout at `/home/finn/littlehome` with a
+read-only GitHub deploy key. A user timer, `littlehome-deploy.timer`, runs `deploy/auto-deploy.sh`
+every 2 minutes. When `origin/main` has a new commit, the script:
+
+1. Resets the checkout to that commit.
+2. Installs changed unit files from `deploy/` and reloads systemd.
+3. Runs `npm ci` (build tools included) and `npm run build` on the Pi.
+4. Restarts `littlehome.service` and checks `/api/health` for 20 seconds.
+5. If health fails, it rolls back to the previous commit, rebuilds, restarts and exits with an error.
+
+So the normal update is: commit and push to `main`. No manual copy step. Never push `.env` or
+the data folder; both are git-ignored.
 
 ```bash
-cd littlehome
-npm run build
-rsync -az --delete dist-server/ finn@192.168.1.254:/home/finn/littlehome/dist-server/
-rsync -az --delete web/dist/ finn@192.168.1.254:/home/finn/littlehome/web/dist/
-rsync -az package.json package-lock.json finn@192.168.1.254:/home/finn/littlehome/
-rsync -az deploy/ finn@192.168.1.254:/home/finn/littlehome/deploy/
-rsync -az deploy/littlehome.service deploy/littlehome-backup.service deploy/littlehome-backup.timer \
-  finn@192.168.1.254:/home/finn/.config/systemd/user/
-ssh finn@192.168.1.254 'cd ~/littlehome && npm ci --omit=dev --no-audit --no-fund && systemctl --user daemon-reload && systemctl --user restart littlehome.service && sleep 2 && curl -s http://127.0.0.1:8787/api/health'
+# watch deploys on the Pi
+ssh finn@192.168.1.254 'journalctl --user -u littlehome-deploy.service -n 50 --no-pager'
+# run a deploy check now
+ssh finn@192.168.1.254 'systemctl --user start littlehome-deploy.service'
+```
+
+For a manual deploy or rollback, use the same script:
+
+```bash
+ssh finn@192.168.1.254 '~/littlehome/deploy/auto-deploy.sh'
+# rollback to a specific commit
+ssh finn@192.168.1.254 'cd ~/littlehome && git reset --hard <commit> && npm ci --no-audit --no-fund && npm run build && systemctl --user restart littlehome.service'
 ```
 
 If an update adds environment variables, edit `/home/finn/.config/littlehome/littlehome.env` and
