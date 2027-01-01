@@ -265,8 +265,20 @@ function Shell() {
   );
 }
 
+const SIGN_IN_PATHS = ['/password', '/login'];
+
 export function App() {
   const { loading, authenticated } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const signInPath = SIGN_IN_PATHS.includes(location.pathname.replace(/\/+$/, ''));
+
+  // /password and /login are sign-in URLs: show the sign-in form when signed
+  // out, and go straight to the home page once signed in.
+  useEffect(() => {
+    if (authenticated && signInPath) navigate('/', { replace: true });
+  }, [authenticated, signInPath, navigate]);
+
   if (loading) {
     return <div className="auth-page"><div className="loading"><span className="spinner" /> Opening LittleHome…</div></div>;
   }
