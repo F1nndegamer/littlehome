@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home, NotebookPen, CalendarDays, Target, FolderKanban, CheckSquare, Leaf, Image as ImageIcon, Award, NotebookText,
-  BookOpen, Users, Gift, BarChart3, Settings, Search, Zap, Sun, Moon, Menu, X, LogOut, Flag, Timer, Sparkles, Mail, CalendarRange,
+  BookOpen, Users, Gift, BarChart3, Settings, Search, Zap, Sun, Moon, Menu, X, LogOut, Flag, Timer, Sparkles, Mail, CalendarRange, Download,
 } from 'lucide-react';
 import { api } from './api';
 import { useToast } from './toast';
@@ -34,6 +34,7 @@ import { SettingsPage } from './pages/Settings';
 import { AskPage } from './pages/Ask';
 import { DailyOverviewPage, DailyPage } from './pages/Daily';
 import { LettersPage } from './pages/Letters';
+import { ChatGPTImportPage } from './pages/ChatGPTImport';
 
 const NAV: { group: string; items: { to: string; label: string; icon: React.ReactNode; end?: boolean }[] }[] = [
   { group: '', items: [{ to: '/', label: 'Home', icon: <Home size={17} />, end: true }] },
@@ -71,6 +72,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: React.Reac
     items: [
       { to: '/notes', label: 'Notes', icon: <NotebookText size={17} /> },
       { to: '/ask', label: 'Ask your life', icon: <Sparkles size={17} /> },
+      { to: '/import-chatgpt', label: 'Import ChatGPT', icon: <Download size={17} /> },
     ],
   },
   {
@@ -85,7 +87,7 @@ function pageTitle(path: string): string {
     '/': 'Home', '/journal': 'Journal', '/goals': 'Goals & Resolutions', '/projects': 'Projects', '/tasks': 'Tasks',
     '/calendar': 'Calendar', '/daily': 'Daily pages', '/letters': 'Future letters', '/ask': 'Ask your life', '/focus': 'Focus & Time', '/habits': 'Habits', '/memories': 'Memories', '/achievements': 'Achievements',
     '/notes': 'Notes', '/books': 'Reading', '/people': 'People', '/wishlist': 'Wishlist', '/insights': 'Insights',
-    '/settings': 'Settings',
+    '/settings': 'Settings', '/import-chatgpt': 'Import from ChatGPT',
   };
   return map[first] ?? 'LittleHome';
 }
@@ -247,6 +249,7 @@ function Shell() {
             <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/insights" element={<InsightsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/import-chatgpt" element={<ChatGPTImportPage />} />
             <Route path="*" element={
               <div className="page center" style={{ paddingTop: 80 }}>
                 <Flag size={28} style={{ color: 'var(--moss)' }} />

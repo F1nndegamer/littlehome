@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Upload, Database, Trash2, RefreshCw, LogOut, Leaf } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Download, Upload, Database, Trash2, RefreshCw, LogOut, Leaf, Sparkles } from 'lucide-react';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { useFetch, formatDate, formatDateTime, fmtBytes, friendlyError } from '../utils';
@@ -317,6 +318,12 @@ export function SettingsPage() {
       <section className="card settings-section mb-3">
         <h3 className="mb-2">Your data</h3>
         <div className="stack">
+          <div>
+            <div className="title strong">Import from ChatGPT</div>
+            <p className="small muted mb-1">Bring what ChatGPT remembers about you into each section: journal, goals, resolutions and more. You copy a prompt for one section, paste ChatGPT’s answer, check the items, and only then import them. Nothing is added without your approval.</p>
+            <Link to="/import-chatgpt" className="btn btn-outline"><Sparkles size={15} /> Open ChatGPT import</Link>
+          </div>
+          <div className="divider" />
           <div>
             <div className="title strong">Export everything</div>
             <p className="small muted mb-1">Download a single JSON file with all your records, links and tags. Uploaded files stay in the data folder and are listed in the export.</p>

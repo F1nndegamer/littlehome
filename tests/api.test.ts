@@ -37,6 +37,65 @@ describe('authentication', () => {
   });
 });
 
+describe('ChatGPT memory import', () => {
+  let app: Express; let agent: Agent;
+  beforeEach(async () => { ({ app } = await makeApp()); agent = await signedIn(app); });
+
+  it('lists a prompt for every section and imports only after approval', async () => {
+    const sections = await agent.get('/api/chatgpt-import/sections');
+    const ids = sections.body.items.map((s: any) => s.id);
+    expect(ids).toEqual(expect.arrayContaining(['journal', 'goals', 'resolutions', 'projects', 'tasks', 'habits', 'notes', 'books', 'people', 'memories', 'achievements', 'wishlist']));
+    for (const s of sections.body.items) expect(s.prompt).toContain('Do not guess');
+
+    const reply = 'Here is what I know:\n```json\n{"items":[{"title":"Camping trip","date":"2026-07-04","content":"Camped by the lake.","mood":4},{"title":"  "}]}\n```';
+    const parsed = await agent.post('/api/chatgpt-import/parse').send({ section: 'journal', text: reply });
+    expect(parsed.status).toBe(200);
+    expect(parsed.body.items).toHaveLength(1);
+    expect(parsed.body.items[0]).toMatchObject({ title: 'Camping trip', date: '2026-07-04', mood: 4 });
+    expect(parsed.body.skipped).toBe(1);
+    // Parsing alone does not save anything.
+    expect((await agent.get('/api/journal/entries')).body.total).toBe(0);
+
+    const commit = await agent.post('/api/chatgpt-import/commit').send({ section: 'journal', items: parsed.body.items });
+    expect(commit.status).toBe(201);
+    expect(commit.body).toMatchObject({ created: 1, duplicates: 0 });
+    const entries = await agent.get('/api/journal/entries');
+    expect(entries.body.total).toBe(1);
+    expect(entries.body.items[0].title).toBe('Camping trip');
+
+    // The same item again is skipped as a duplicate.
+    const again = await agent.post('/api/chatgpt-import/commit').send({ section: 'journal', items: parsed.body.items });
+    expect(again.body).toMatchObject({ created: 0, duplicates: 1 });
+  });
+
+  it('imports goals, resolutions, people, books and wishlist items with clean fields', async () => {
+    const res = await agent.post('/api/chatgpt-import/commit').send({
+      section: 'resolutions',
+      items: [{ title: 'Read more', year: 2026, description: 'One book a month' }, { title: 'No year' }],
+    });
+    expect(res.body.created).toBe(2);
+    const list = await agent.get('/api/goals?type=resolution&year=2026');
+    expect(list.body.items.some((g: any) => g.title === 'Read more')).toBe(true);
+
+    const people = await agent.post('/api/chatgpt-import/commit').send({
+      section: 'people',
+      items: [{ name: 'Mara', relationship: 'Friend', extra: 'ignored', contact: { evil: 'x' } }],
+    });
+    expect(people.body.created).toBe(1);
+    const p = (await agent.get('/api/people')).body.items[0];
+    expect(p).toMatchObject({ name: 'Mara', relationship: 'Friend' });
+    expect(p.contact).toEqual({});
+
+    await agent.post('/api/chatgpt-import/commit').send({ section: 'books', items: [{ title: 'Walden', author: 'Thoreau', status: 'reading', rating: 9 }] });
+    const book = (await agent.get('/api/books')).body.items[0];
+    expect(book).toMatchObject({ title: 'Walden', author: 'Thoreau', status: 'reading' });
+    expect(book.rating).toBeNull();
+
+    await agent.post('/api/chatgpt-import/commit').send({ section: 'wishlist', items: [{ name: 'Tent', kind: 'product', price: 120, priority: 'high' }] });
+    expect((await agent.get('/api/wishlist')).body.items[0]).toMatchObject({ name: 'Tent', price: 120, priority: 'high' });
+  });
+});
+
 describe('journal', () => {
   let app: Express; let agent: Agent;
   beforeEach(async () => { ({ app } = await makeApp()); agent = await signedIn(app); });
