@@ -7,10 +7,12 @@ import { Fireflies, TreehouseScene, useSkin } from '../woodland';
 import { RainScene } from '../rain';
 import { ForestScene } from '../forest';
 import { HearthScene } from '../hearth';
+import { DynamicAtmosphere, DynamicScene, useDynamicStatus } from '../dynamicVisuals';
 
 export function AuthPage() {
   const { needsSetup, setup, login } = useAuth();
   const skin = useSkin();
+  const dynamicStatus = useDynamicStatus();
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -42,10 +44,13 @@ export function AuthPage() {
       ? 'Take a slow breath among the pines.'
       : skin === 'hearth'
         ? 'Come in, rest by the fire.'
-        : 'A quiet corner for your days.';
+        : skin === 'dynamic'
+          ? dynamicStatus.note
+          : 'A quiet corner for your days.';
 
   return (
     <div className="auth-page">
+      {skin === 'dynamic' && <DynamicAtmosphere />}
       <div className={`auth-shell ${hasScene ? 'has-scene' : ''}`} data-auth-skin={skin}>
         <div className="auth-card">
         <div className="brand">
@@ -104,6 +109,7 @@ export function AuthPage() {
             {skin === 'rain' && <RainScene />}
             {skin === 'forest' && <ForestScene />}
             {skin === 'hearth' && <HearthScene />}
+            {skin === 'dynamic' && <DynamicScene className="auth-dynamic-scene" />}
             <p className="auth-quote">{quote}</p>
           </aside>
         )}

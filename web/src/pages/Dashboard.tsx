@@ -24,6 +24,7 @@ import { Fireflies, TreehouseScene, WoodlandDivider, useSkin } from '../woodland
 import { RainScene, RainDivider } from '../rain';
 import { ForestScene, ForestDivider } from '../forest';
 import { HearthScene, HearthDivider } from '../hearth';
+import { DynamicScene, useDynamicStatus } from '../dynamicVisuals';
 
 /* ------------------------------------------------------------- widget defs */
 export const WIDGET_DEFS: Record<string, { label: string; description: string; icon: React.ReactNode; defaultSize: 'sm' | 'md' | 'lg' }> = {
@@ -506,6 +507,7 @@ function WidgetShell({
 export function Dashboard() {
   const { user } = useAuth();
   const skin = useSkin();
+  const dyn = useDynamicStatus();
   const { data, loading, error, reload, setData } = useFetch<{ items: WidgetRow[] }>('/api/dashboard');
   const [editing, setEditing] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
@@ -601,14 +603,17 @@ export function Dashboard() {
           {skin === 'rain' && <RainScene />}
           {skin === 'forest' && <ForestScene />}
           {skin === 'hearth' && <HearthScene />}
+          {skin === 'dynamic' && <DynamicScene className="dash-dynamic-scene" showCaption={false} />}
         </div>
         <div className="hero-text">
           <div className="date">{formatDate(todayKey(), 'long')}</div>
+          {skin === 'dynamic' && <div className="dynamic-hero-tag">Moodscape · {dyn.variantName}</div>}
           <h1>{greeting}, {name}<span style={{ color: 'var(--sage)' }}>.</span></h1>
           {skin === 'woodland' && <WoodlandDivider />}
           {skin === 'rain' && <RainDivider />}
           {skin === 'forest' && <ForestDivider />}
           {skin === 'hearth' && <HearthDivider />}
+          {skin === 'dynamic' && <div className="dynamic-hero-rule" aria-hidden="true"><span /><span /><span /></div>}
         </div>
         <div className="page-actions">
           <button type="button" className={`btn btn-outline ${editing ? 'active' : ''}`} onClick={() => setEditing((e) => !e)}>

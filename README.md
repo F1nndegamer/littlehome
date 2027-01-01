@@ -41,9 +41,9 @@ See [`PLAN.md`](./PLAN.md) for the data model, API contracts, navigation and des
 | **Goal breakdown** | In a goal, *Break it down with AI* suggests milestones, first tasks, steps, obstacles and a timeline. You can edit, reorder and remove items first; nothing is saved until you approve. |
 | **Quick capture** | Available from every page: journal entry, task, idea, note, memory, achievement, event, goal. |
 | **Global search** | `Ctrl/⌘+K` or `/` opens a palette that searches across every module, including time entries (opens the entry in Focus & Time history). |
-| **Settings** | Automation switches, journal/calendar preferences, optional AI helper, AI privacy (allowed modules, follow-ups, ideas), visual theme (Classic / Cozy Woodland / Cozy Rain / Forest / Hearthside / your own theme / random each visit), theme (light / dark / system), export, import, backups, password change. |
+| **Settings** | Automation switches, journal/calendar preferences, optional AI helper, AI privacy (allowed modules, follow-ups, ideas), visual theme (Classic / Cozy Woodland / Cozy Rain / Forest / Hearthside / Moodscape / your own theme / random each visit), theme (light / dark / system), export, import, backups, password change. |
 
-**Themes.** Settings → Appearance has six visual looks plus a random mode:
+**Themes.** Settings → Appearance has six handmade looks, Moodscape, a custom theme editor and a random mode for the six handmade looks:
 - **Classic** — the original cream, sage and forest-green look.
 - **Cozy Woodland** — a decorated woodland treehouse with deep forest green, timber, botanicals, a
   treehouse welcome scene, wooden-sign headings and per-module character.
@@ -54,15 +54,28 @@ See [`PLAN.md`](./PLAN.md) for the data model, API contracts, navigation and des
 - **Hearthside** — a warm fireplace reading nook: oat paper, terracotta and amber accents, a dark
   walnut sidebar with a hanging pendant lamp and mantel shelf, a glowing fireplace room scene with an
   armchair, mug, string lights and a sleeping cat, plus drifting embers in the background.
+- **Moodscape** — one dynamic theme with 100 complete cozy recipes: 20 illustrated scenes crossed
+  with five times of day. Every recipe has its own name, scene composition, backdrop pattern, frame
+  treatment, corner shape, typeface and light/dark palette. It picks a fitting recipe from the local
+  time of day, season, weekday/weekend and temperature, the newest journal mood from the last seven
+  days (or a manual mood pick), and weather from a private same-origin helper. A recipe stays while
+  it still fits and Moodscape never swaps it more than once every 10 minutes; the hold and recipe
+  survive reloads in `localStorage`. Weather uses an approximate connection location by default, an
+  optional city search, or precise browser location only after pressing the button; the page never
+  calls a weather service directly. With no weather or mood available it still chooses a fitting
+  recipe without errors.
 - **Your own theme** — choose light and dark palettes, typeface, corner roundness and a backdrop
   pattern in the built-in editor; edits save in `localStorage`.
 - **Random each visit** — picks a different concrete theme on each page load or new tab from the six
-  looks above, without repeating the immediately previous pick in the same browser session.
+  handmade looks above (Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside and Your own theme),
+  without repeating the immediately previous pick in the same browser session.
 
 Every theme works in light and dark mode, and the choice applies immediately, is saved in the browser
 (`localStorage`) and persists across sessions. Built-in themes are isolated under their own
 `[data-skin='...']` selectors in `web/src/styles.css`; illustrated assets live in `woodland.tsx`,
-`rain.tsx`, `forest.tsx` and `hearth.tsx`, and the custom editor lives in `CustomThemeEditor.tsx`.
+`rain.tsx`, `forest.tsx` and `hearth.tsx`, the custom editor lives in `CustomThemeEditor.tsx`, and
+Moodscape's catalogue, runtime, artwork and server weather helper live in `dynamicCatalog.ts`,
+`dynamicTheme.ts`, `dynamicVisuals.tsx` and `server/routes/weather.ts`.
 Layout is desktop-first and works on tablet and phone (drawer navigation).
 
 ---
@@ -350,6 +363,7 @@ littlehome/
 │  ├─ sanitize.ts          HTML / markdown sanitising
 │  ├─ routes/              journal, goals (+resolutions), projects (+tasks), habits, library (notes, books, people),
 │  │                       misc (memories, achievements, wishlist), calendar, focus (incl. public OAuth callback),
+│  │                       weather (same-origin approximate location + Open-Meteo proxy),
 │  │                       system (dashboard, settings, search, stats, retrospectives, export/import, backups,
 │  │                       AI, files, tags)
 │  └─ cli/                 backup and restore scripts
@@ -359,6 +373,7 @@ littlehome/
 │     ├─ styles.css        design tokens + components (light/dark)
 │     ├─ api.ts, utils.ts, ui.tsx, toast.tsx, auth.tsx, theme.ts (light/dark, skins, custom theme, random picker)
 │     ├─ woodland.tsx, rain.tsx, forest.tsx, hearth.tsx  inline SVG artwork for the themed looks
+│     ├─ dynamicCatalog.ts, dynamicTheme.ts, dynamicVisuals.tsx  Moodscape's 100 recipes, selector/runtime and artwork/UI
 │     ├─ CustomThemeEditor.tsx  live editor for the user-defined theme
 │     ├─ AiPanels.tsx     weekly review, rediscover, goal plan modal, on-this-day mini
 │     ├─ Markdown.tsx, RichText.tsx, QuickCapture.tsx, SearchPalette.tsx, TaskModal.tsx
@@ -657,11 +672,20 @@ the dashboard), production first-run setup (left for the owner), and a physical 
 - **AI** is optional and off by default. It needs an OpenAI-compatible endpoint; nothing works
   worse without it. AI suggestions are unverified text from that provider and never saved until you save them. Real provider calls were not exercised in this environment: tests use a local stub server for OpenAI and Open Library, so live provider behaviour (latency, model quality, rate limits) is unverified. Ask answers depend on retrieval quality; answers can still miss records that were not retrieved. Follow-up questions are limited to one per entry by design.
 - **Book lookup** uses the public Open Library API; cover images load from covers.openlibrary.org in the browser. Results depend on that service and need network access from the server.
-- **Themes:** Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside, the custom theme editor and the
-  random picker were checked in the local Chromium preview at desktop and mobile widths in light and
-  dark mode, including persistence across reloads and no-repeat random picks. Checks were done from
-  screenshots and DOM measurements; reduced-motion rendering is covered by CSS rules rather than a
-  dedicated motion-emulation run.
+- **Themes:** Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside, Moodscape, the custom theme
+  editor and the random picker were checked in the local Chromium preview at desktop and mobile
+  widths in light and dark mode, including persistence across reloads and no-repeat random picks.
+  Moodscape's browser check used mocked journal and weather responses plus a controlled clock to
+  verify the 10-minute hold and handoff, reload persistence, mood override, city lookup, sign-in
+  scene and responsive layout. Checks were done from screenshots and DOM measurements;
+  reduced-motion rendering is covered by CSS rules rather than a dedicated motion-emulation run.
+- **Moodscape weather:** the server's `/api/weather` route uses ipwho.is for approximate connection
+  location, Open-Meteo geocoding for city search and Open-Meteo for current conditions. Those public
+  services may be unavailable or rate-limited; the route then returns HTTP 200 with
+  `{ available: false }` and Moodscape keeps working with weather treated as unknown. The sandbox
+  could reach ipwho.is but Open-Meteo was rate-limited, so live weather values were verified with
+  mocked browser responses rather than a live upstream forecast. Moodscape does not send mood,
+  journal text or precise location to those services.
 - **Backups** on the Pi are automatic: a daily systemd timer at 03:30 keeps 30 days of database snapshots and 14 days of uploads archives in the data folder. Elsewhere backups are manual (button/CLI). Off-site copies are not configured.
 - **Search** is case-insensitive substring matching per module (no fuzzy ranking or stemming).
 - **Habit statistics:** daily streaks skip a still-open today. Weekly habits count weeks where the

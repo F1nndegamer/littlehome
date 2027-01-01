@@ -21,6 +21,7 @@ import { focusPublicRouter, focusRouter } from './routes/focus.js';
 import { askRouter, dailyRouter, goalBreakdownRouter, lettersRouter, lifeRouter } from './routes/life.js';
 import { filesRouter, seedDashboard, systemRouter } from './routes/system.js';
 import { chatgptImportRouter } from './chatgptImport.js';
+import { weatherRouter } from './routes/weather.js';
 import { DEFAULT_SETTINGS, setSetting } from './automations.js';
 
 export function createApp(db: DB, options: { staticDir?: string } = {}) {
@@ -95,6 +96,7 @@ export function createApp(db: DB, options: { staticDir?: string } = {}) {
   app.use('/api/letters', lettersRouter(db));
   app.use('/api/daily', dailyRouter(db));
   app.use('/api/files', filesRouter(db));
+  app.use('/api/weather', weatherRouter());
   app.use('/api/links', linksRouter(db));
   app.use('/api/chatgpt-import', chatgptImportRouter(db));
   app.use('/api', goalBreakdownRouter(db));

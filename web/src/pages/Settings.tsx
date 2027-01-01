@@ -8,6 +8,7 @@ import { PageHeader, Loading, ErrorBanner, Field, useConfirm } from '../ui';
 import { useToast } from '../toast';
 import { getTheme, setTheme, getSkin, setSkin, getAppliedSkin, SKIN_NAMES, type ConcreteSkin, type ThemeChoice, type SkinChoice } from '../theme';
 import { CustomThemeEditor } from '../CustomThemeEditor';
+import { DynamicSettingsPanel } from '../dynamicVisuals';
 import { FocusAndHackatimeSettings } from '../FocusSettings';
 
 const AI_MODULE_LABELS: Record<string, string> = {
@@ -330,6 +331,13 @@ export function SettingsPage() {
               <span className="xs muted">A warm reading nook by the fire: terracotta and oat paper, a glowing hearth scene, pendant lamp and mantel shelf.</span>
             </span>
           </button>
+          <button type="button" className={`skin-option skin-option-dynamic ${skin === 'dynamic' ? 'active' : ''}`} aria-pressed={skin === 'dynamic'} onClick={() => setSkin('dynamic')}>
+            <span className="skin-preview skin-preview-dynamic" aria-hidden="true"><i /><i /><i /><i /></span>
+            <span className="skin-option-text">
+              <span className="strong">Moodscape</span>
+              <span className="xs muted">One living theme with 100 complete cozy recipes: each has its own scene, backdrop, frame, typeface, shape and light/dark palette. It follows your mood, time of day, weather, season and weekend, holding each theme for at least 10 minutes.</span>
+            </span>
+          </button>
           <button type="button" className={`skin-option ${skin === 'custom' ? 'active' : ''}`} aria-pressed={skin === 'custom'} onClick={() => setSkin('custom')}>
             <span className="skin-preview skin-preview-custom" aria-hidden="true"><i /><i /><i /><i /></span>
             <span className="skin-option-text">
@@ -346,6 +354,7 @@ export function SettingsPage() {
           </button>
         </div>
         {skin === 'custom' && <CustomThemeEditor />}
+        {skin === 'dynamic' && <DynamicSettingsPanel />}
         {skin === 'random' && (
           <p className="skin-visit-note" role="status">
             <span className="strong">This visit: {SKIN_NAMES[appliedSkin]}.</span>{' '}
@@ -369,7 +378,9 @@ export function SettingsPage() {
                   ? 'Light is a morning clearing; dark is a moonlit forest with warm cabin windows.'
                   : skinCopy === 'hearth'
                     ? 'Light is a warm afternoon by the fire; dark is a lamplit evening with glowing embers.'
-                    : 'Light is the primary LittleHome look: cream paper, sage and forest green.'}
+                    : skinCopy === 'dynamic'
+                      ? 'Each of Moodscape’s 100 recipes has its own daylight and evening palette: light for daytime phases, deeper lamplit tones for dusk and night.'
+                      : 'Light is the primary LittleHome look: cream paper, sage and forest green.'}
           </span>
         </div>
       </section>

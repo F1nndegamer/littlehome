@@ -68,6 +68,7 @@ Seeded data is disposable and lives only in the local, gitignored `data/` folder
 - Expect forest: the brand on the form card stays dark and readable; the scene shows layered gradient pines, a cabin, ferns and mushrooms with the quote "Take a slow breath among the pines."; on mobile the scene sits above the form with no clipped text.
 - Expect hearth: the form card sits beside a warm fireplace-nook scene (armchair, mug on a side table, string lights, sunset window, sleeping cat) with the quote "Come in, rest by the fire."; in dark mode the room is lamplit; on mobile the scene sits above the form with no clipped text.
 - Expect custom: only the user's palette, typeface, radius and pattern apply, with no built-in illustration.
+- Expect Moodscape: the sign-in card joins an illustrated recipe scene and caption with the live Moodscape note, while the matching backdrop, frame and typography style apply; the scene sits above the form on mobile with no overflow or clipped text.
 - Expect dark mode on every theme: scenes, fields, brand and helper text keep readable contrast; no clipped or overlapping text.
 - Expect setup mode (`needsSetup`): headings "Welcome home", fields Username, Display name (optional), Password, Repeat password, and button "Create my LittleHome" still work.
 
@@ -102,3 +103,26 @@ Seeded data is disposable and lives only in the local, gitignored `data/` folder
 - Steps: read the visit note and helper copy, open Home, reload several times, then open a new tab
 - Expect: `lh-skin` stores `random`; the page applies one concrete theme from Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside or Your own theme; the visit note reads "This visit: <name>." and the Light/Dark helper text describes that theme; the picker description mentions six looks.
 - Expect: reloading or opening a new tab picks a new theme each time and never repeats the immediately previous pick (tracked in sessionStorage `lh-last-random-skin`); sidebar, hero art, ornaments and sign-in scene all match the applied theme.
+
+## Moodscape: 100 complete recipes
+- Start: signed in, Settings → Appearance → Visual theme
+- Steps: choose "Moodscape"
+- Expect: `lh-skin` stores `dynamic`; the panel shows "Moodscape · 100 complete recipes", a unique recipe name, a scene preview and six dimensions (Scene, Backdrop, Frame, Shape, Type, Light). The page explains 20 illustrated scenes, 12 backdrops, 4 shape languages, 3 typefaces, 5 frame treatments and 100 distinct names. The recipe is persisted in `lh-dynamic-state` with a `changedAt` timestamp. Home shows the same scene in the hero and a Moodscape tag; the sidebar shows the recipe card on desktop.
+
+## Moodscape: context and 10-minute hold
+- Start: signed in on Moodscape with weather and journal mocked or available
+- Steps: select Moodscape, note the active recipe, let the time cross a phase boundary (for example afternoon to dusk), wait, then advance past 10 minutes from the original selection; reload
+- Expect: the first selection is locked with copy such as "Holding this theme for 10 more minutes. Moodscape changes at most once every 10 minutes." Crossing a phase inside the hold keeps the current recipe and its `changedAt` unchanged, while showing the remaining minutes. Once the original hold expires, a fitting recipe for the new context takes over once, `changedAt` is rewritten and the new recipe is locked again. Reloading keeps the same recipe and hold. Once the hold is ready, a recipe that still fits stays; when it no longer fits, the next selection may take over.
+
+## Moodscape: mood and weather controls
+- Start: signed in on Moodscape, Settings → Moodscape panel
+- Steps: check "From your journal" with a recent journal mood, pick a mood face, then press "Follow journal mood"; enter a city and press "Set city"; press "Reset place" or test with `/api/weather` unavailable
+- Expect: the newest journal mood from the last seven days feeds the recipe when present. A manual mood persists in `lh-dynamic-mood`, updates the mood label immediately and can be released with "Follow journal mood". City lookup updates place, conditions and temperature, saves `lh-dynamic-place` with source `city`, and never calls a weather service from the browser. Reset clears the saved place and weather; if the helper returns `{ available: false }`, the panel reads "Weather unknown" and the page keeps working without console errors. "Use my location" asks the browser for precise location only when pressed.
+
+## Moodscape: mobile and sign-in
+- Start: `/` while signed out with `lh-skin` set to `dynamic`; also signed in on Moodscape at 390px
+- Expect: the sign-in screen shows a Moodscape scene, note and atmosphere; Home shows the dynamic hero scene; Settings stacks the recipe panel and controls to one column; no horizontal overflow or clipped controls. A signed-in flow with mocked sync has no console errors.
+
+## Old themes and random remain intact
+- Start: signed out or signed in, switch through Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside and Your own theme
+- Expect: each applies its original `data-skin`, artwork and styling with no Moodscape atmosphere or scene. "Random each visit" still chooses only those six handmade looks and never picks Moodscape.

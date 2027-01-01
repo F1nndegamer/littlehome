@@ -14,6 +14,7 @@ import { HangingPlant } from './woodland';
 import { RainAtmosphere, RainCloud } from './rain';
 import { ForestAtmosphere, ForestBranch, ForestGrove } from './forest';
 import { HearthAtmosphere, HearthPendant, HearthShelf } from './hearth';
+import { DynamicAtmosphere, DynamicSidebarCard, useDynamicSync } from './dynamicVisuals';
 import { QuickCapture } from './QuickCapture';
 import { SearchPalette } from './SearchPalette';
 import { AuthPage } from './pages/AuthPage';
@@ -192,6 +193,7 @@ function Shell() {
       <RainAtmosphere />
       <ForestAtmosphere />
       <HearthAtmosphere />
+      <DynamicAtmosphere />
       <aside id="main-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main navigation">
         <HangingPlant />
         <RainCloud />
@@ -218,6 +220,7 @@ function Shell() {
         </nav>
         <ForestGrove />
         <HearthShelf />
+        <DynamicSidebarCard />
         <div className="sidebar-footer">
           <NavLink to="/settings" onClick={() => setSidebarOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Settings size={17} /> Settings</NavLink>
           <button type="button" className="nav-link nav-button" onClick={toggleTheme}>
@@ -299,6 +302,7 @@ export function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const signInPath = SIGN_IN_PATHS.includes(location.pathname.replace(/\/+$/, ''));
+  useDynamicSync(authenticated);
 
   // /password and /login are sign-in URLs: show the sign-in form when signed
   // out, and go straight to the home page once signed in.

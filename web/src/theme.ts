@@ -1,6 +1,6 @@
 export type ThemeChoice = 'light' | 'dark' | 'system';
 /** Themes that can actually be painted (the value stored in `data-skin`). */
-export type ConcreteSkin = 'classic' | 'woodland' | 'rain' | 'forest' | 'hearth' | 'custom';
+export type ConcreteSkin = 'classic' | 'woodland' | 'rain' | 'forest' | 'hearth' | 'dynamic' | 'custom';
 /** What the user picked in Settings. `random` re-rolls on every page load. */
 export type SkinChoice = ConcreteSkin | 'random';
 
@@ -28,8 +28,9 @@ const SKIN_KEY = 'lh-skin';
 const CUSTOM_KEY = 'lh-custom-theme';
 const RANDOM_LAST_KEY = 'lh-last-random-skin';
 
-const CONCRETE_SKINS: ConcreteSkin[] = ['classic', 'woodland', 'rain', 'forest', 'hearth', 'custom'];
-const RANDOM_POOL: ConcreteSkin[] = CONCRETE_SKINS;
+const CONCRETE_SKINS: ConcreteSkin[] = ['classic', 'woodland', 'rain', 'forest', 'hearth', 'dynamic', 'custom'];
+/** Random each visit keeps rolling the original six handmade looks. */
+const RANDOM_POOL: ConcreteSkin[] = ['classic', 'woodland', 'rain', 'forest', 'hearth', 'custom'];
 
 export const SKIN_NAMES: Record<ConcreteSkin, string> = {
   classic: 'Classic',
@@ -37,6 +38,7 @@ export const SKIN_NAMES: Record<ConcreteSkin, string> = {
   rain: 'Cozy Rain',
   forest: 'Forest',
   hearth: 'Hearthside',
+  dynamic: 'Moodscape',
   custom: 'Your own theme',
 };
 
@@ -48,7 +50,7 @@ export const DEFAULT_CUSTOM_THEME: CustomTheme = {
   pattern: 'dots',
 };
 
-const FONTS: Record<CustomFont, { display: string; body: string; label: string }> = {
+export const FONTS: Record<CustomFont, { display: string; body: string; label: string }> = {
   storybook: {
     display: "'Fraunces', Georgia, 'Times New Roman', serif",
     body: "'Karla', system-ui, -apple-system, 'Segoe UI', sans-serif",
@@ -173,18 +175,19 @@ export function contrastRatio(a: string, b: string): number {
 
 /* ---------------------------------------------------------- custom theme */
 
-const CUSTOM_VAR_KEYS = [
+const THEME_VAR_KEYS = [
   '--bg', '--bg-deep', '--surface', '--surface-2', '--surface-3', '--border', '--border-strong',
   '--text', '--text-soft', '--muted', '--faint',
   '--forest', '--forest-deep', '--sage', '--sage-soft', '--moss', '--moss-soft', '--wood', '--wood-soft',
   '--clay', '--clay-soft', '--gold', '--gold-soft', '--plum', '--plum-soft', '--stone', '--stone-soft',
   '--primary', '--primary-hover', '--primary-contrast', '--danger', '--danger-soft', '--success', '--warn',
   '--radius-sm', '--radius', '--radius-lg', '--font-display', '--font-body', '--custom-bg-image',
+  '--dyn-glow-a', '--dyn-glow-b', '--dyn-shine', '--dyn-wash',
 ];
 
-function clearCustomVars(): void {
+function clearThemeVars(): void {
   const style = document.documentElement.style;
-  for (const key of CUSTOM_VAR_KEYS) style.removeProperty(key);
+  for (const key of THEME_VAR_KEYS) style.removeProperty(key);
 }
 
 function customPatternImage(pattern: CustomPattern, p: CustomPalette): string {
@@ -203,13 +206,8 @@ function customPatternImage(pattern: CustomPattern, p: CustomPalette): string {
   }
 }
 
-function applyCustomVars(theme: CustomTheme = getCustomTheme()): void {
-  const root = document.documentElement;
-  const mode: 'light' | 'dark' = root.dataset.theme === 'dark' ? 'dark' : 'light';
-  const dark = mode === 'dark';
-  const p = theme[mode];
-  const set = (key: string, value: string) => root.style.setProperty(key, value);
-
+/** Paint the shared semantic colour tokens used by both custom and dynamic themes. */
+function applyPaletteColorVars(p: CustomPalette, dark: boolean, set: (key: string, value: string) => void): void {
   const surface2 = mix(p.surface, p.bg, 0.34);
   const surface3 = mix(p.surface, p.text, dark ? 0.10 : 0.07);
   const border = mix(p.surface, p.text, dark ? 0.20 : 0.15);
@@ -219,6 +217,7 @@ function applyCustomVars(theme: CustomTheme = getCustomTheme()): void {
   const danger = dark ? '#f08d7c' : '#b0402f';
   const success = dark ? '#8ccb95' : '#367a4f';
   const warn = dark ? '#e6b86e' : '#a56c1a';
+  const onPrimary = contrastRatio(p.primary, '#fffdf7') >= contrastRatio(p.primary, '#101510') ? '#fffdf7' : '#101510';
 
   set('--bg', p.bg);
   set('--bg-deep', mix(p.bg, dark ? '#000000' : p.primary, dark ? 0.22 : 0.08));
@@ -251,11 +250,20 @@ function applyCustomVars(theme: CustomTheme = getCustomTheme()): void {
 
   set('--primary', p.primary);
   set('--primary-hover', primaryHover);
-  set('--primary-contrast', luminance(p.primary) > 0.55 ? '#101510' : '#fffdf7');
+  set('--primary-contrast', onPrimary);
   set('--danger', danger);
   set('--danger-soft', mix(p.surface, danger, 0.16));
   set('--success', success);
   set('--warn', warn);
+}
+
+function applyCustomVars(theme: CustomTheme = getCustomTheme()): void {
+  const root = document.documentElement;
+  const mode: 'light' | 'dark' = root.dataset.theme === 'dark' ? 'dark' : 'light';
+  const dark = mode === 'dark';
+  const p = theme[mode];
+  const set = (key: string, value: string) => root.style.setProperty(key, value);
+  applyPaletteColorVars(p, dark, set);
 
   const r = theme.radius;
   set('--radius-sm', `${Math.max(4, r - 6)}px`);
@@ -264,6 +272,17 @@ function applyCustomVars(theme: CustomTheme = getCustomTheme()): void {
   set('--font-display', FONTS[theme.font].display);
   set('--font-body', FONTS[theme.font].body);
   set('--custom-bg-image', customPatternImage(theme.pattern, p));
+}
+
+/** Paint one Moodscape palette. Keeps the classic type and corner radii. */
+export function applyDynamicPaletteVars(palette: CustomPalette, extras: Record<string, string> = {}): void {
+  clearThemeVars();
+  const root = document.documentElement;
+  const dark = root.dataset.theme === 'dark';
+  const set = (key: string, value: string) => root.style.setProperty(key, value);
+  applyPaletteColorVars(palette, dark, set);
+  for (const [key, value] of Object.entries(extras)) set(key, value);
+  syncMetaColor();
 }
 
 /* --------------------------------------------------------------- skins */
@@ -325,9 +344,18 @@ function syncMetaColor(): void {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 }
 
+let dynamicRepaint: (() => void) | null = null;
+
+/** Moodscape registers its painter here so skin and light/dark changes repaint instantly. */
+export function registerDynamicRepaint(painter: () => void): void {
+  dynamicRepaint = painter;
+  if (appliedSkin === 'dynamic') painter();
+}
+
 export function applyTheme(choice: ThemeChoice): void {
   document.documentElement.dataset.theme = isDark(choice) ? 'dark' : 'light';
   if (appliedSkin === 'custom') applyCustomVars();
+  if (appliedSkin === 'dynamic') dynamicRepaint?.();
   syncMetaColor();
 }
 
@@ -340,9 +368,10 @@ export function setTheme(choice: ThemeChoice): void {
 export function applySkin(skin: SkinChoice): void {
   const resolved = resolveSkin(skin);
   appliedSkin = resolved;
-  clearCustomVars();
+  clearThemeVars();
   document.documentElement.dataset.skin = resolved;
   if (resolved === 'custom') applyCustomVars();
+  if (resolved === 'dynamic') dynamicRepaint?.();
   syncMetaColor();
 }
 

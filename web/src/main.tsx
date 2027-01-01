@@ -9,6 +9,7 @@ import '@fontsource/karla/600.css';
 import '@fontsource/karla/700.css';
 import './styles.css';
 import { initTheme, initSkin } from './theme';
+import { initDynamicTheme } from './dynamicTheme';
 import { AuthProvider } from './auth';
 import { ToastProvider } from './toast';
 import { ConfirmProvider } from './ui';
@@ -16,6 +17,7 @@ import { App } from './App';
 
 initTheme();
 initSkin();
+initDynamicTheme();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
