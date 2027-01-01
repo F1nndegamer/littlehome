@@ -22,7 +22,7 @@ export function sessionDays(): number {
   return Number.isFinite(n) && n > 0 ? n : 30;
 }
 
-function cookieOptions() {
+export function sessionCookieOptions() {
   return {
     httpOnly: true,
     sameSite: 'lax' as const,
@@ -30,6 +30,16 @@ function cookieOptions() {
     maxAge: sessionDays() * 24 * 60 * 60 * 1000,
     path: '/',
   };
+}
+
+/** Sign in by password alone (used by URL sign-in like /<password>). Returns a raw session token or null. */
+export async function passwordLogin(db: DB, candidate: string): Promise<string | null> {
+  if (candidate.length < 8 || candidate.length > 200) return null;
+  const users = db.prepare('SELECT id, password_hash FROM users').all() as { id: string; password_hash: string }[];
+  for (const u of users) {
+    if (await bcrypt.compare(candidate, u.password_hash)) return createSession(db, u.id);
+  }
+  return null;
 }
 
 export function authMiddleware(db: DB) {
@@ -117,7 +127,7 @@ export function authRouter(db: DB, defaultSettings: Record<string, unknown>): Ro
       );
     }
     const raw = createSession(db, uid);
-    res.cookie(SESSION_COOKIE, raw, cookieOptions());
+    res.cookie(SESSION_COOKIE, raw, sessionCookieOptions());
     res.status(201).json({ authenticated: true, user: { username: body.username, displayName: body.displayName || body.username } });
   });
 
@@ -130,7 +140,7 @@ export function authRouter(db: DB, defaultSettings: Record<string, unknown>): Ro
       throw new HttpError(401, 'Wrong username or password');
     }
     const raw = createSession(db, user.id);
-    res.cookie(SESSION_COOKIE, raw, cookieOptions());
+    res.cookie(SESSION_COOKIE, raw, sessionCookieOptions());
     res.json({ authenticated: true, user: { username: user.username, displayName: user.display_name } });
   });
 
@@ -153,7 +163,7 @@ export function authRouter(db: DB, defaultSettings: Record<string, unknown>): Ro
     db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, req.userId);
     db.prepare('DELETE FROM sessions WHERE user_id = ?').run(req.userId);
     const raw = createSession(db, req.userId!);
-    res.cookie(SESSION_COOKIE, raw, cookieOptions());
+    res.cookie(SESSION_COOKIE, raw, sessionCookieOptions());
     res.json({ ok: true });
   });
 

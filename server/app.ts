@@ -7,7 +7,7 @@ import { ZodError } from 'zod';
 import multer from 'multer';
 import type { DB } from './db.js';
 import { unique } from './appHelpers.js';
-import { authMiddleware, authRouter, requireAuth, type AuthedRequest } from './auth.js';
+import { authMiddleware, authRouter, passwordLogin, requireAuth, SESSION_COOKIE, sessionCookieOptions, type AuthedRequest } from './auth.js';
 import { HttpError } from './util.js';
 import { linksRouter } from './links.js';
 import { journalRouter, seedPrompts } from './routes/journal.js';
@@ -100,6 +100,28 @@ export function createApp(db: DB, options: { staticDir?: string } = {}) {
   app.use('/api', systemRouter(db));
 
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+  // Sign in by URL: /<password> (for example /12345) signs you in and goes to
+  // the home page. Known app routes and file names are left to the frontend.
+  const APP_SEGMENTS = new Set([
+    'journal', 'goals', 'projects', 'tasks', 'calendar', 'daily', 'letters', 'ask', 'focus',
+    'habits', 'memories', 'achievements', 'notes', 'books', 'people', 'wishlist', 'insights',
+    'settings', 'password', 'login',
+  ]);
+  app.get('/:secret', async (req: AuthedRequest, res, next) => {
+    try {
+      const rawSecret = req.params.secret;
+      const secret = typeof rawSecret === 'string' ? rawSecret : '';
+      if (secret.length < 8 || secret.length > 200 || APP_SEGMENTS.has(secret) || secret.includes('.')) return next();
+      if (req.userId) return res.redirect(302, '/');
+      const raw = await passwordLogin(db, secret);
+      if (!raw) return next();
+      res.cookie(SESSION_COOKIE, raw, sessionCookieOptions());
+      return res.redirect(302, '/');
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // Static frontend (built by Vite) with SPA fallback.
   const staticDir = options.staticDir ?? resolve(process.cwd(), 'web/dist');
