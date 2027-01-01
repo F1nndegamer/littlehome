@@ -7,5 +7,8 @@ Wants=network-online.target
 Type=oneshot
 # Run a copy, so a git reset of the repo cannot change the script while it runs.
 ExecStart=/bin/bash -c 'set -e; d="${XDG_RUNTIME_DIR:-/tmp}"; mkdir -p "$d"; cp "$HOME/littlehome/deploy/auto-deploy.sh" "$d/littlehome-auto-deploy.sh"; exec bash "$d/littlehome-auto-deploy.sh"'
+# Keep a log the user can read without the system journal.
+StandardOutput=append:%h/.local/state/littlehome/auto-deploy.log
+StandardError=append:%h/.local/state/littlehome/auto-deploy.log
 TimeoutStartSec=15min
 Nice=10

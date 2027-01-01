@@ -206,9 +206,11 @@ every 2 minutes. When `origin/main` has a new commit, the script:
 So the normal update is: commit and push to `main`. No manual copy step. Never push `.env` or
 the data folder; both are git-ignored.
 
+The deploy script writes its log to `/home/finn/.local/state/littlehome/auto-deploy.log`.
+
 ```bash
 # watch deploys on the Pi
-ssh finn@192.168.1.254 'journalctl --user -u littlehome-deploy.service -n 50 --no-pager'
+ssh finn@192.168.1.254 'tail -n 50 ~/.local/state/littlehome/auto-deploy.log'
 # run a deploy check now
 ssh finn@192.168.1.254 'systemctl --user start littlehome-deploy.service'
 ```
