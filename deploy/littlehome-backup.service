@@ -1,0 +1,7 @@
+[Unit]
+Description=LittleHome backup (database snapshot + uploads archive)
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/littlehome/littlehome.env
+ExecStart=%h/littlehome/deploy/backup.sh

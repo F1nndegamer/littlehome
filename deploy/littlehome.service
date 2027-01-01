@@ -1,0 +1,22 @@
+[Unit]
+Description=LittleHome personal life platform
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/finn/littlehome
+EnvironmentFile=/home/finn/.config/littlehome/littlehome.env
+ExecStart=/usr/bin/node dist-server/index.js
+Restart=always
+RestartSec=5
+# Restrict what the process can touch.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/finn/.local/share/littlehome
+UMask=0077
+
+[Install]
+WantedBy=default.target
