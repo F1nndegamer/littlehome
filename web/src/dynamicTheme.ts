@@ -14,6 +14,7 @@ import {
   MOOD_LABELS,
   PATTERN_LABELS,
   PHASE_LABELS,
+  recentMoodHistory,
   SCENE_LABELS,
   SEASON_LABELS,
   SHAPE_LABELS,
@@ -26,6 +27,7 @@ import {
   variantFits,
   weatherKindFromCode,
   type DynamicFactors,
+  type DynamicMoodPoint,
   type DynamicPalette,
   type DynamicVariant,
 } from './dynamicCatalog';
@@ -35,6 +37,7 @@ export const DYNAMIC_HOLD_MS = 10 * 60 * 1000;
 const STATE_KEY = 'lh-dynamic-state';
 const MOOD_KEY = 'lh-dynamic-mood';
 const AUTO_MOOD_KEY = 'lh-dynamic-auto-mood';
+const MOOD_HISTORY_KEY = 'lh-dynamic-mood-history';
 const WEATHER_KEY = 'lh-dynamic-weather';
 const PLACE_KEY = 'lh-dynamic-place';
 
@@ -91,6 +94,7 @@ export interface DynamicStatus {
   mood: number;
   moodLabel: string;
   moodSource: DynamicMoodSource;
+  moodHistory: DynamicMoodPoint[];
   weatherLabel: string;
   temperatureText: string;
   placeName: string;
@@ -145,6 +149,24 @@ function readAutoMood(): { mood: number; at: number } | null {
   return { mood, at };
 }
 
+function readMoodHistory(): DynamicMoodPoint[] {
+  const raw = readJson<unknown>(MOOD_HISTORY_KEY);
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const points: DynamicMoodPoint[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as { date?: unknown; mood?: unknown };
+    const mood = Number(record.mood);
+    const date = typeof record.date === 'string' ? record.date.slice(0, 10) : '';
+    if (!Number.isInteger(mood) || mood < 1 || mood > 5 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (seen.has(date)) continue;
+    seen.add(date);
+    points.push({ date, mood });
+  }
+  return points.slice(-10);
+}
+
 function readWeather(): WeatherRecord | null {
   const raw = readJson<WeatherRecord>(WEATHER_KEY);
   if (!raw || typeof raw !== 'object' || typeof raw.fetchedAt !== 'string') return null;
@@ -184,6 +206,7 @@ let currentState: DynamicState | null = null;
 let currentFactors: DynamicFactors;
 let manualMood: number | null = null;
 let autoMood: { mood: number; at: number } | null = null;
+let moodHistory: DynamicMoodPoint[] = [];
 let weatherRecord: WeatherRecord | null = null;
 let placeRecord: DynamicPlace | null = null;
 let weatherLoading = false;
@@ -307,6 +330,7 @@ function status(): DynamicStatus {
     mood,
     moodLabel: MOOD_LABELS[mood] ?? 'Steady',
     moodSource: moodSource(),
+    moodHistory: moodHistory.map((point) => ({ ...point })),
     weatherLabel: WEATHER_LABELS[currentFactors.weather],
     temperatureText,
     placeName: currentPlaceLabel(),
@@ -552,10 +576,6 @@ export function clearDynamicWeatherPlace(): void {
 /** Pull the most recent journal mood (within the last seven days). */
 export async function syncDynamicMood(force = false): Promise<void> {
   if (!initialized || !syncEnabled) return;
-  if (manualMood !== null) {
-    updateFactorsAndEvaluate();
-    return;
-  }
   if (!moodFetchAvailable) return;
   const now = Date.now();
   if (!force && now - lastMoodAttempt < 2 * 60 * 1000) return;
@@ -563,7 +583,7 @@ export async function syncDynamicMood(force = false): Promise<void> {
   moodLoading = true;
   emit();
   try {
-    const res = await fetch('/api/journal/entries?limit=12', { credentials: 'same-origin' });
+    const res = await fetch('/api/journal/entries?limit=30', { credentials: 'same-origin' });
     if (res.status === 401 || res.status === 403) {
       // Signed-out visitors still get a pleasant neutral Moodscape.
       moodFetchAvailable = false;
@@ -572,6 +592,9 @@ export async function syncDynamicMood(force = false): Promise<void> {
     if (!res.ok) return;
     const data = (await res.json()) as { items?: Array<{ mood?: unknown; entryDate?: unknown; updatedAt?: unknown }> };
     const items = Array.isArray(data.items) ? data.items : [];
+    moodHistory = recentMoodHistory(items, 10);
+    if (moodHistory.length) writeJson(MOOD_HISTORY_KEY, moodHistory);
+    else { try { localStorage.removeItem(MOOD_HISTORY_KEY); } catch { /* ignore */ } }
     let found: { mood: number; at: number } | null = null;
     const freshnessFloor = Date.now() - 7 * 24 * 60 * 60 * 1000;
     for (const item of items) {
@@ -640,6 +663,7 @@ export function initDynamicTheme(): void {
   initialized = true;
   manualMood = readManualMood();
   autoMood = readAutoMood();
+  moodHistory = readMoodHistory();
   weatherRecord = readWeather();
   placeRecord = readPlace();
   currentFactors = baseFactors(new Date());

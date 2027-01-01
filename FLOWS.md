@@ -119,9 +119,19 @@ Seeded data is disposable and lives only in the local, gitignored `data/` folder
 - Steps: check "From your journal" with a recent journal mood, pick a mood face, then press "Follow journal mood"; enter a city and press "Set city"; press "Reset place" or test with `/api/weather` unavailable
 - Expect: the newest journal mood from the last seven days feeds the recipe when present. A manual mood persists in `lh-dynamic-mood`, updates the mood label immediately and can be released with "Follow journal mood". City lookup updates place, conditions and temperature, saves `lh-dynamic-place` with source `city`, and never calls a weather service from the browser. Reset clears the saved place and weather; if the helper returns `{ available: false }`, the panel reads "Weather unknown" and the page keeps working without console errors. "Use my location" asks the browser for precise location only when pressed.
 
+## Moodscape: theme gallery
+- Start: signed in on Moodscape, Settings → Moodscape panel
+- Steps: open "All 100 Moodscape themes", inspect cards, filter by Dawn, then return to All 100; switch Light and Dark; repeat at 390px
+- Expect: all 100 recipes render as preview cards inside a contained scroll area. Each card shows its scene preview, Scene, Backdrop, Frame, Shape, Type and Moment labels, and Light/Dark palette rows with five swatches each. Exactly one card is marked Current and matches the active recipe name, including after reload and after switching Light/Dark while the previews repaint. Filtering Dawn shows 20 dawn recipes and hides the Current badge until an afternoon recipe is in that filtered set; All 100 restores every card and the badge. On mobile the gallery is one column, fits the panel with no horizontal overflow, and keeps the Current card marked.
+
+## Moodscape: Home status and mood history
+- Start: signed in on Moodscape on Home with mocked or available weather and several dated journal moods
+- Steps: read the Moodscape right now card and What shapes this theme card; then set a manual mood in Settings and return Home; finally test with no journal moods
+- Expect: the compact status card names the active recipe, weather, temperature, place, mood, mood source and 10-minute hold state, with a "Tune in Settings" link. The signals card plots the latest ten unique journal mood days chronologically, names the newest journal mood and date, and explains the seven-day journal rule. The signal list shows the current time of day, weather, mood, season, weekday/weekend and hold state, even while an older recipe is being held. A manual mood leaves the plotted history unchanged, adds a dashed manual line with an override legend and updates the status card. With no journal moods, the chart is replaced by a calm "No journal moods yet" state and the status reads "Default calm". Desktop and 390px layouts have no clipped chart or horizontal overflow.
+
 ## Moodscape: mobile and sign-in
 - Start: `/` while signed out with `lh-skin` set to `dynamic`; also signed in on Moodscape at 390px
-- Expect: the sign-in screen shows a Moodscape scene, note and atmosphere; Home shows the dynamic hero scene; Settings stacks the recipe panel and controls to one column; no horizontal overflow or clipped controls. A signed-in flow with mocked sync has no console errors.
+- Expect: the sign-in screen shows a Moodscape scene, note and atmosphere; Home shows the dynamic hero scene, status widget, mood chart and two-column signal list; Settings stacks the recipe panel, controls and gallery to one column; no horizontal overflow or clipped controls. A signed-in flow with mocked sync has no console errors.
 
 ## Old themes and random remain intact
 - Start: signed out or signed in, switch through Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside and Your own theme

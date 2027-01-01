@@ -26,6 +26,7 @@ import { ForestScene, ForestDivider } from '../forest';
 import { HearthScene, HearthDivider } from '../hearth';
 import { DynamicScene, useDynamicStatus } from '../dynamicVisuals';
 import { TodayCard, HomeRediscoverCard } from '../TodayFlow';
+import { MoodscapeHome } from '../MoodscapeHome';
 
 /* ------------------------------------------------------------- widget defs */
 export const WIDGET_DEFS: Record<string, { label: string; description: string; icon: React.ReactNode; defaultSize: 'sm' | 'md' | 'lg' }> = {
@@ -623,6 +624,8 @@ export function Dashboard() {
           <button type="button" className="btn" onClick={() => setCaptureOpen(true)}><Zap size={15} /> Quick capture</button>
         </div>
       </div>
+
+      {skin === 'dynamic' && <MoodscapeHome />}
 
       {editing && (
         <div className="card card-soft mb-3">

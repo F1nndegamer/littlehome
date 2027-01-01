@@ -31,6 +31,11 @@ export interface DynamicPalette {
   accent: string;
 }
 
+export interface DynamicMoodPoint {
+  date: string;
+  mood: number;
+}
+
 export interface DynamicFactors {
   phase: DynamicPhase;
   weather: DynamicWeather;
@@ -649,6 +654,29 @@ export function describeFactors(factors: DynamicFactors): string[] {
   if (factors.mood) bits.push(`${MOOD_LABELS[factors.mood] ?? 'Steady'} mood`);
   if (factors.dayType === 'weekend') bits.push('Weekend');
   return bits;
+}
+
+/**
+ * Turn recent journal-entry summaries into a short chronological mood history.
+ * The API returns newest first, so duplicate dates keep their newest entry.
+ */
+export function recentMoodHistory(
+  items: ReadonlyArray<{ mood?: unknown; entryDate?: unknown }>,
+  max = 10,
+): DynamicMoodPoint[] {
+  const limit = Math.max(1, Math.round(max));
+  const points: DynamicMoodPoint[] = [];
+  const seenDates = new Set<string>();
+  for (const item of items) {
+    const mood = Number(item?.mood);
+    const date = typeof item?.entryDate === 'string' ? item.entryDate.slice(0, 10) : '';
+    if (!Number.isInteger(mood) || mood < 1 || mood > 5 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (seenDates.has(date)) continue;
+    seenDates.add(date);
+    points.push({ date, mood });
+    if (points.length >= limit) break;
+  }
+  return points.reverse();
 }
 
 /** All weather kinds that exist, exported for tests and UI selectors. */

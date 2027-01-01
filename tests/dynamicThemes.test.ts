@@ -11,6 +11,7 @@ import {
   makeFactors,
   variantFits,
   selectDynamicVariant,
+  recentMoodHistory,
   type DynamicPalette,
 } from '../web/src/dynamicCatalog.js';
 
@@ -227,5 +228,45 @@ describe('Moodscape context mapping', () => {
     expect(variantFits(snowQuiet!, { ...winterNight, season: 'summer' })).toBe(false);
     expect(variantFits(snowQuiet!, { ...winterNight, mood: 5 })).toBe(false);
     expect(variantFits(snowQuiet!, { ...winterNight, weather: 'storm' })).toBe(false);
+  });
+});
+
+
+describe('Moodscape mood history', () => {
+  it('turns newest-first journal entries into chronological unique-day points', () => {
+    const items = [
+      { entryDate: '2027-01-08', mood: 5 },
+      { entryDate: '2027-01-07', mood: 4 },
+      { entryDate: '2027-01-07', mood: 2 },
+      { entryDate: '2027-01-06', mood: null },
+      { entryDate: 'not-a-date', mood: 3 },
+      { entryDate: '2027-01-05', mood: 1 },
+      { entryDate: '2027-01-04', mood: 9 },
+      { entryDate: '2027-01-03', mood: 3 },
+    ];
+    expect(recentMoodHistory(items)).toEqual([
+      { date: '2027-01-03', mood: 3 },
+      { date: '2027-01-05', mood: 1 },
+      { date: '2027-01-07', mood: 4 },
+      { date: '2027-01-08', mood: 5 },
+    ]);
+  });
+
+  it('keeps only the most recent unique days up to the requested cap', () => {
+    const items = Array.from({ length: 8 }, (_, index) => ({
+      entryDate: `2027-01-${String(20 - index).padStart(2, '0')}`,
+      mood: (index % 5) + 1,
+    }));
+    const history = recentMoodHistory(items, 3);
+    expect(history).toEqual([
+      { date: '2027-01-18', mood: 3 },
+      { date: '2027-01-19', mood: 2 },
+      { date: '2027-01-20', mood: 1 },
+    ]);
+  });
+
+  it('returns an empty history when no valid moods exist', () => {
+    expect(recentMoodHistory([])).toEqual([]);
+    expect(recentMoodHistory([{ entryDate: '2027-01-08', mood: 0 }, { entryDate: '', mood: 4 }])).toEqual([]);
   });
 });

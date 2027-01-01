@@ -63,7 +63,12 @@ See [`PLAN.md`](./PLAN.md) for the data model, API contracts, navigation and des
   survive reloads in `localStorage`. Weather uses an approximate connection location by default, an
   optional city search, or precise browser location only after pressing the button; the page never
   calls a weather service directly. With no weather or mood available it still chooses a fitting
-  recipe without errors.
+  recipe without errors. Settings includes a scrollable gallery of all 100 recipes with scene,
+  backdrop, frame, shape, typeface, moment, light/dark palette swatches and a Current badge. Home
+  adds a compact weather/mood status widget and a mood-history chart with a plain-language list of
+  the signals shaping the active recipe. The chart keeps the last ten unique journal mood days
+  (dates and scores only, cached in `lh-dynamic-mood-history`); a manual mood is drawn as an
+  override without changing that history.
 - **Your own theme** — choose light and dark palettes, typeface, corner roundness and a backdrop
   pattern in the built-in editor; edits save in `localStorage`.
 - **Random each visit** — picks a different concrete theme on each page load or new tab from the six
@@ -75,7 +80,7 @@ Every theme works in light and dark mode, and the choice applies immediately, is
 `[data-skin='...']` selectors in `web/src/styles.css`; illustrated assets live in `woodland.tsx`,
 `rain.tsx`, `forest.tsx` and `hearth.tsx`, the custom editor lives in `CustomThemeEditor.tsx`, and
 Moodscape's catalogue, runtime, artwork and server weather helper live in `dynamicCatalog.ts`,
-`dynamicTheme.ts`, `dynamicVisuals.tsx` and `server/routes/weather.ts`.
+`dynamicTheme.ts`, `dynamicVisuals.tsx`, `MoodscapeHome.tsx` and `server/routes/weather.ts`.
 Layout is desktop-first and works on tablet and phone (drawer navigation).
 
 ---
@@ -373,7 +378,7 @@ littlehome/
 │     ├─ styles.css        design tokens + components (light/dark)
 │     ├─ api.ts, utils.ts, ui.tsx, toast.tsx, auth.tsx, theme.ts (light/dark, skins, custom theme, random picker)
 │     ├─ woodland.tsx, rain.tsx, forest.tsx, hearth.tsx  inline SVG artwork for the themed looks
-│     ├─ dynamicCatalog.ts, dynamicTheme.ts, dynamicVisuals.tsx  Moodscape's 100 recipes, selector/runtime and artwork/UI
+│     ├─ dynamicCatalog.ts, dynamicTheme.ts, dynamicVisuals.tsx, MoodscapeHome.tsx  Moodscape's 100 recipes, selector/runtime, artwork/gallery and Home cards
 │     ├─ CustomThemeEditor.tsx  live editor for the user-defined theme
 │     ├─ AiPanels.tsx     weekly review, rediscover, goal plan modal, on-this-day mini
 │     ├─ Markdown.tsx, RichText.tsx, QuickCapture.tsx, SearchPalette.tsx, TaskModal.tsx
@@ -685,8 +690,11 @@ the dashboard), production first-run setup (left for the owner), and a physical 
   widths in light and dark mode, including persistence across reloads and no-repeat random picks.
   Moodscape's browser check used mocked journal and weather responses plus a controlled clock to
   verify the 10-minute hold and handoff, reload persistence, mood override, city lookup, sign-in
-  scene and responsive layout. Checks were done from screenshots and DOM measurements;
-  reduced-motion rendering is covered by CSS rules rather than a dedicated motion-emulation run.
+  scene and responsive layout. A second browser pass checked all 100 gallery cards and phase
+  filters, the Current badge, light/dark gallery repaints, the Home status widget, mood-history
+  chart, signal list, manual override line, empty-history state and mobile overflow. Checks were
+  done from screenshots and DOM measurements; reduced-motion rendering is covered by CSS rules
+  rather than a dedicated motion-emulation run.
 - **Moodscape weather:** the server's `/api/weather` route uses ipwho.is for approximate connection
   location, Open-Meteo geocoding for city search and Open-Meteo for current conditions. Those public
   services may be unavailable or rate-limited; the route then returns HTTP 200 with

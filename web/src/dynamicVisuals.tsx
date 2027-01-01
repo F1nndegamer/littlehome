@@ -13,7 +13,18 @@ import {
   useDynamicPreciseLocation,
   type DynamicStatus,
 } from './dynamicTheme';
-import { mixColor } from './dynamicCatalog';
+import {
+  DYNAMIC_VARIANTS,
+  FRAME_LABELS,
+  PATTERN_LABELS,
+  PHASE_LABELS,
+  SCENE_LABELS,
+  SHAPE_LABELS,
+  mixColor,
+  type DynamicPhase,
+  type DynamicVariant,
+} from './dynamicCatalog';
+import { FONTS } from './theme';
 import { MoodPicker } from './ui';
 
 export function useDynamicStatus(): DynamicStatus {
@@ -62,13 +73,16 @@ interface SceneColors {
   tile: string;
 }
 
-function sceneColors(status: DynamicStatus): SceneColors {
-  const p = status.palette;
-  const night = status.phase === 'night';
-  const dark = status.mode === 'dark';
+function sceneColorsFor(
+  p: DynamicStatus['palette'],
+  phase: DynamicStatus['phase'],
+  mode: 'light' | 'dark',
+): SceneColors {
+  const night = phase === 'night';
+  const dark = mode === 'dark';
   return {
     p,
-    phase: status.phase,
+    phase,
     night,
     dark,
     skyTop: mixColor(p.bg, night ? p.primary : p.accent, night ? 0.38 : 0.16),
@@ -85,6 +99,10 @@ function sceneColors(status: DynamicStatus): SceneColors {
     leaf: mixColor(p.primary, p.accent, 0.3),
     tile: mixColor(p.bg, p.surface, 0.5),
   };
+}
+
+function sceneColors(status: DynamicStatus): SceneColors {
+  return sceneColorsFor(status.palette, status.phase, status.mode);
 }
 
 function Stars({ c, count = 12 }: { c: SceneColors; count?: number }) {
@@ -1073,6 +1091,170 @@ export function DynamicSidebarCard() {
   );
 }
 
+/* --------------------------------------------------------------- theme gallery */
+
+const PALETTE_SWATCHES: Array<{ key: keyof DynamicStatus['palette']; label: string }> = [
+  { key: 'bg', label: 'Background' },
+  { key: 'surface', label: 'Surface' },
+  { key: 'text', label: 'Text' },
+  { key: 'primary', label: 'Primary' },
+  { key: 'accent', label: 'Accent' },
+];
+
+const GALLERY_FILTERS: Array<{ value: 'all' | DynamicPhase; label: string }> = [
+  { value: 'all', label: 'All 100' },
+  { value: 'dawn', label: 'Dawn' },
+  { value: 'morning', label: 'Morning' },
+  { value: 'afternoon', label: 'Afternoon' },
+  { value: 'dusk', label: 'Dusk' },
+  { value: 'night', label: 'Night' },
+];
+
+/** A static scene preview using one variant's recipe, independent of the live theme. */
+export function DynamicVariantPreview({ variant, mode }: { variant: DynamicVariant; mode: 'light' | 'dark' }) {
+  const c = useMemo(() => sceneColorsFor(variant[mode], variant.phase, mode), [variant, mode]);
+  const rawId = useId();
+  const id = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
+  const sky = `${id}-sky`;
+  return (
+    <figure className="dynamic-scene dynamic-gallery-scene" data-scene={variant.scene} data-frame={variant.frame}>
+      <svg viewBox="0 0 360 240" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={c.skyTop} />
+            <stop offset="56%" stopColor={c.skyMid} />
+            <stop offset="100%" stopColor={c.skyLow} />
+          </linearGradient>
+        </defs>
+        <rect width="360" height="240" fill={`url(#${sky})`} />
+        <SceneArt kind={variant.scene} c={c} />
+        <rect width="360" height="240" fill="none" stroke={c.line} strokeWidth="2" opacity="0.12" />
+      </svg>
+      <span className="dynamic-scene-frame" aria-hidden="true" />
+    </figure>
+  );
+}
+
+function DynamicGalleryCard({
+  variant,
+  current,
+  mode,
+}: {
+  variant: DynamicVariant;
+  current: boolean;
+  mode: 'light' | 'dark';
+}) {
+  const typeStyle = { fontFamily: FONTS[variant.font].display };
+  return (
+    <article
+      className={`dynamic-gallery-card${current ? ' is-current' : ''}`}
+      data-shape={variant.shape}
+      data-pattern={variant.pattern}
+      data-variant-id={variant.id}
+      data-current={current ? 'true' : undefined}
+      aria-label={`${variant.name}${current ? ', current theme' : ''}`}
+    >
+      <div className="dynamic-gallery-thumb">
+        <DynamicVariantPreview variant={variant} mode={mode} />
+        {current && <span className="dynamic-gallery-current">Current</span>}
+      </div>
+      <div className="dynamic-gallery-copy">
+        <div className="dynamic-gallery-heading">
+          <h4 style={typeStyle}>{variant.name}</h4>
+          <span>{variant.familyName} · {PHASE_LABELS[variant.phase]}</span>
+        </div>
+        <dl className="dynamic-gallery-meta">
+          <div><dt>Scene</dt><dd>{SCENE_LABELS[variant.scene]}</dd></div>
+          <div><dt>Backdrop</dt><dd>{PATTERN_LABELS[variant.pattern]}</dd></div>
+          <div><dt>Frame</dt><dd>{FRAME_LABELS[variant.frame]}</dd></div>
+          <div><dt>Shape</dt><dd>{SHAPE_LABELS[variant.shape]}</dd></div>
+          <div><dt>Type</dt><dd>{FONTS[variant.font].label}</dd></div>
+          <div><dt>Moment</dt><dd>{PHASE_LABELS[variant.phase]}</dd></div>
+        </dl>
+        <div className="dynamic-gallery-palettes">
+          {(['light', 'dark'] as const).map((paletteMode) => {
+            const palette = variant[paletteMode];
+            const description = PALETTE_SWATCHES
+              .map(({ key, label }) => `${label} ${palette[key]}`)
+              .join(', ');
+            return (
+              <div className="dynamic-gallery-palette-row" key={paletteMode}>
+                <span className="dynamic-gallery-palette-label">{paletteMode === 'light' ? 'Light' : 'Dark'}</span>
+                <span
+                  className="dynamic-gallery-swatches"
+                  role="img"
+                  aria-label={`${paletteMode === 'light' ? 'Light' : 'Dark'} palette: ${description}`}
+                >
+                  {PALETTE_SWATCHES.map(({ key, label }) => (
+                    <i
+                      key={key}
+                      aria-hidden="true"
+                      title={`${label} · ${palette[key]}`}
+                      style={{ background: palette[key] }}
+                    />
+                  ))}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function DynamicGallery({ status }: { status: DynamicStatus }) {
+  const [phase, setPhase] = useState<'all' | DynamicPhase>('all');
+  const shown = useMemo(
+    () => (phase === 'all' ? DYNAMIC_VARIANTS : DYNAMIC_VARIANTS.filter((variant) => variant.phase === phase)),
+    [phase],
+  );
+  const phaseName = phase === 'all' ? '' : PHASE_LABELS[phase].toLowerCase();
+  return (
+    <section className="dynamic-gallery" aria-labelledby="dynamic-gallery-title">
+      <div className="dynamic-gallery-head">
+        <div>
+          <span className="dynamic-kicker">The recipe shelf</span>
+          <h3 id="dynamic-gallery-title">All {status.count} Moodscape themes</h3>
+          <p className="dynamic-gallery-note">
+            Every card is a complete recipe: its illustrated scene, backdrop, frame, corner language, typeface and both palettes. The one in use is marked Current.
+          </p>
+        </div>
+        <div className="dynamic-gallery-filters" role="group" aria-label="Filter themes by time of day">
+          {GALLERY_FILTERS.map((filter) => (
+            <button
+              key={filter.value}
+              type="button"
+              className={`dynamic-gallery-filter${phase === filter.value ? ' is-active' : ''}`}
+              aria-pressed={phase === filter.value}
+              onClick={() => setPhase(filter.value)}
+            >
+              {filter.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="dynamic-gallery-count" role="status">
+        Showing {shown.length} {phaseName ? `${phaseName} ` : ''}{shown.length === 1 ? 'theme' : 'themes'}
+      </p>
+      <div
+        className="dynamic-gallery-grid"
+        tabIndex={0}
+        aria-label={`Scrollable Moodscape gallery, showing ${shown.length} themes`}
+      >
+        {shown.map((variant) => (
+          <DynamicGalleryCard
+            key={variant.id}
+            variant={variant}
+            current={variant.id === status.variantId}
+            mode={status.mode}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /* --------------------------------------------------------------- Settings UI */
 
 const MOOD_NAMES: Record<number, string> = { 1: 'Low', 2: 'Tender', 3: 'Steady', 4: 'Warm', 5: 'Bright' };
@@ -1235,6 +1417,8 @@ export function DynamicSettingsPanel() {
       <p className="dynamic-panel-foot">
         Moodscape is one theme with 100 complete recipes: {status.count} distinct names, 20 illustrated scenes, 12 backdrops, 4 shape languages, 3 typefaces and 5 frame treatments, each with its own light and dark palette. It reacts to time, mood, weather, season, weekday and temperature, but never changes more than once every 10 minutes.
       </p>
+
+      <DynamicGallery status={status} />
     </div>
   );
 }
