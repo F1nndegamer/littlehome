@@ -33,7 +33,7 @@ export async function enablePush(): Promise<'granted' | 'denied' | 'default'> {
   if (!pushSupported()) throw new Error('This browser does not support notifications.');
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission;
-  await navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  await navigator.serviceWorker.register('/sw', { scope: '/' }).catch(() => {});
   const reg = await navigator.serviceWorker.ready;
   const { publicKey } = await api<{ publicKey: string }>('/api/notifications/key');
   let sub = await reg.pushManager.getSubscription();

@@ -23,7 +23,7 @@ initDynamicTheme();
 // It never caches API responses. Register only in production builds so Vite's dev server stays clean.
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+    void navigator.serviceWorker.register('/sw', { scope: '/' }).catch(() => {});
   });
 }
 

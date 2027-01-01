@@ -113,7 +113,8 @@ export function createApp(db: DB, options: { staticDir?: string } = {}) {
   const staticDir = options.staticDir ?? resolve(process.cwd(), 'web/dist');
   if (existsSync(staticDir)) {
     // The service worker must never be served stale, or client updates stall.
-    app.get('/sw.js', (_req, res) => {
+    // Served at /sw (no .js extension) so CDNs do not cache it by file extension.
+    app.get(['/sw', '/sw.js'], (_req, res) => {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Service-Worker-Allowed', '/');
       res.type('application/javascript');
