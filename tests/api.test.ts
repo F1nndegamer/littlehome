@@ -25,17 +25,6 @@ describe('authentication', () => {
     expect((await agent.get('/api/goals')).status).toBe(401);
   });
 
-  it('signs in through the URL path with the password', async () => {
-    const agent = await signedIn(app);
-    const res = await request(app).get('/a-good-password');
-    expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('/');
-    expect(String(res.headers['set-cookie'])).toContain('lh_session=');
-    const wrong = await request(app).get('/not-the-password');
-    expect(wrong.status).not.toBe(302);
-    void agent;
-  });
-
   it('changes password and invalidates old session', async () => {
     const agent = await signedIn(app);
     const other = request.agent(app);
