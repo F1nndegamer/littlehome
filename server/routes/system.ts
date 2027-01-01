@@ -168,6 +168,7 @@ export function systemRouter(db: DB): Router {
       automation: getSetting(db, u, 'automation'),
       journal: getSetting(db, u, 'journal'),
       calendarPrefs: getSetting(db, u, 'calendar'),
+      reminders: getSetting(db, u, 'reminders'),
       focus: getFocusPrefs(db, u),
       ai: {
         enabled: !!ai.enabled,
@@ -199,6 +200,14 @@ export function systemRouter(db: DB): Router {
       }).optional(),
       journal: z.object({ dailyCheckin: z.boolean(), weeklyCheckin: z.boolean() }).optional(),
       calendarPrefs: z.object({ showTasks: z.boolean() }).optional(),
+      reminders: z.object({
+        morningEnabled: z.boolean(),
+        morningTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+        eveningEnabled: z.boolean(),
+        eveningTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+        weeklyEnabled: z.boolean(),
+        weeklyTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      }).optional(),
       focus: z.object({
         leaveAction: z.enum(['keep', 'pause', 'finish']).optional(),
         hackatimeAutoSync: z.boolean().optional(),
@@ -227,6 +236,7 @@ export function systemRouter(db: DB): Router {
     if (body.automation) setSetting(db, u, 'automation', body.automation);
     if (body.journal) setSetting(db, u, 'journal', body.journal);
     if (body.calendarPrefs) setSetting(db, u, 'calendar', body.calendarPrefs);
+    if (body.reminders) setSetting(db, u, 'reminders', body.reminders);
     if (body.focus) setFocusPrefs(db, u, body.focus);
     if (body.ai) {
       const current = getSetting<Record<string, unknown>>(db, u, 'ai');

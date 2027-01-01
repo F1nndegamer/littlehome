@@ -22,6 +22,8 @@ import { askRouter, dailyRouter, goalBreakdownRouter, lettersRouter, lifeRouter 
 import { filesRouter, seedDashboard, systemRouter } from './routes/system.js';
 import { chatgptImportRouter } from './chatgptImport.js';
 import { weatherRouter } from './routes/weather.js';
+import { todayRouter } from './today.js';
+import { notificationsRouter } from './reminders.js';
 import { DEFAULT_SETTINGS, setSetting } from './automations.js';
 
 export function createApp(db: DB, options: { staticDir?: string } = {}) {
@@ -97,6 +99,8 @@ export function createApp(db: DB, options: { staticDir?: string } = {}) {
   app.use('/api/daily', dailyRouter(db));
   app.use('/api/files', filesRouter(db));
   app.use('/api/weather', weatherRouter());
+  app.use('/api/today', todayRouter(db));
+  app.use('/api/notifications', notificationsRouter(db));
   app.use('/api/links', linksRouter(db));
   app.use('/api/chatgpt-import', chatgptImportRouter(db));
   app.use('/api', goalBreakdownRouter(db));
@@ -108,6 +112,13 @@ export function createApp(db: DB, options: { staticDir?: string } = {}) {
   // Static frontend (built by Vite) with SPA fallback.
   const staticDir = options.staticDir ?? resolve(process.cwd(), 'web/dist');
   if (existsSync(staticDir)) {
+    // The service worker must never be served stale, or client updates stall.
+    app.get('/sw.js', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Service-Worker-Allowed', '/');
+      res.type('application/javascript');
+      res.sendFile('sw.js', { root: staticDir, dotfiles: 'allow' }, (err) => { if (err) res.status(404).end(); });
+    });
     app.use(express.static(staticDir, { index: false, maxAge: '1h' }));
     app.use((req, res, next) => {
       if (req.method !== 'GET' || req.path.startsWith('/api')) return next();

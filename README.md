@@ -18,12 +18,12 @@ See [`PLAN.md`](./PLAN.md) for the data model, API contracts, navigation and des
 
 | Area | What you can do |
 | --- | --- |
-| **Home / Dashboard** | 24 widget types (today's calendar, upcoming events, today's habits, active goals, resolutions, projects, deadlines, recent journal, reading, achievements, quick capture, stats, daily prompt, recent/random memories, plus: active focus session, today's tracked time, today's coding time, weekly tracked time, weekly coding time, time by category, recent time activities, most active projects, weekly time chart). Add, remove, rename, resize (small/medium/large) and drag-reorder widgets. Layout saves automatically. Default layout has 8 widgets. |
+| **Home / Dashboard** | A guided **Today** card at the top walks through the day: check habits, write a short journal line, pick a top task, then close the day with three short questions (saved as a guided journal entry; the chosen task moves to tomorrow). On Sundays it shows a weekly review nudge with real week numbers. A small **Rediscover** card shows resting projects, stale goals and old notes. Below that: 24 widget types (today's calendar, upcoming events, today's habits, active goals, resolutions, projects, deadlines, recent journal, reading, achievements, quick capture, stats, daily prompt, recent/random memories, plus: active focus session, today's tracked time, today's coding time, weekly tracked time, weekly coding time, time by category, recent time activities, most active projects, weekly time chart). Add, remove, rename, resize (small/medium/large) and drag-reorder widgets. Layout saves automatically. Default layout has 8 widgets. |
 | **Journal** | Free-form rich-text editor (headings, lists, quotes, links, images, bold/italic…) with autosave, drafts, archive, mood, tags, attachments, cross-module links. Guided check-ins with built-in prompts (daily/weekly/general), skippable questions, custom prompts, and answers saved as an entry. |
 | **Goals & Resolutions** | Short, long, monthly goals and yearly resolutions. Milestones, categories, deadlines, manual / milestone / linked-task progress, completion with automatic achievements (configurable). Dedicated Resolutions tab with year collections, carry-over to a new year (copies unfinished resolutions, keeps milestones, links the old one to the new year), per-year reviews and historical archive. |
 | **Projects & Tasks** | Projects with list and kanban board views, tasks, subtasks, priorities, due dates, statuses, archive, tags, notes, files and links. A global Tasks page with quick add, filters and due/overdue views. |
 | **Calendar** | Day / week / month views backed by your real calendar (`GET /api/v1/calendar?days=N` + `GET /api/calendar.ics`). Event details, linking events to projects/goals/tasks + a note, task deadlines overlaid on the calendar. Optional write-through (create/edit/delete **local** events) when `CALENDAR_APP_PASSWORD` is set. |
-| **Habits** | Daily, weekly ("N times per week") and custom-weekday habits. Forgiving streaks (today never breaks a streak; weekly goals count in weeks), heatmap, per-day log editor, 30-day / 12-week completion rates, optional browser reminders, archive. |
+| **Habits** | Daily, weekly ("N times per week") and custom-weekday habits. Forgiving streaks (today never breaks a streak; weekly goals count in weeks), heatmap, per-day log editor, 30-day / 12-week completion rates, optional browser reminders (while a tab is open; use Settings → Notifications for push reminders while the app is closed), archive. |
 | **Memories** | Gallery and timeline views, photos/videos, date, location, people, tags, links to journal/goals/projects, search. |
 | **Achievements** | Manual achievements with date, category, description, icon and links; automatic ones when a goal completes or a project finishes (can be switched off; never duplicated). |
 | **Notes (knowledge base)** | Markdown notes with categories, tags, pinning, attachments, `[[wiki links]]`, automatic backlinks, related notes by shared tags, cross-module links and optional AI connection suggestions. |
@@ -667,8 +667,16 @@ the dashboard), production first-run setup (left for the owner), and a physical 
   `allDay: false` are shown as all-day when their start and end are whole-day UTC-midnight
   boundaries; other events appear with the times the API gives. The device feed only covers the
   next 62 days; older ranges come from the ICS export (local events only).
-- **Reminders** (habits) use the browser Notification API and only fire while a LittleHome tab is
-  open. There is no server push and no service worker; LittleHome is not a PWA.
+- **Installable app and reminders:** LittleHome is a PWA (web app manifest, icons and service worker).
+  You can install it from the browser on a phone or desktop; it opens full screen. The service worker
+  caches only static assets and the app shell, never `/api` responses or uploads. Optional Web Push
+  reminders (morning summary, evening nudge, Sunday weekly review) are sent by the server even when the
+  site is closed. They need a registered device (permission granted once) and VAPID keys, which the
+  server generates into `vapid.json` in the data folder on first use, or you can set
+  `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`. On iPhone and iPad, push works only
+  after adding LittleHome to the Home Screen (iOS 16.4+). Habit reminder times still use the
+  browser Notification API and only fire while a tab is open. Real push delivery to a phone or
+  desktop browser was not tested in this environment; server logic and endpoints are covered by tests.
 - **AI** is optional and off by default. It needs an OpenAI-compatible endpoint; nothing works
   worse without it. AI suggestions are unverified text from that provider and never saved until you save them. Real provider calls were not exercised in this environment: tests use a local stub server for OpenAI and Open Library, so live provider behaviour (latency, model quality, rate limits) is unverified. Ask answers depend on retrieval quality; answers can still miss records that were not retrieved. Follow-up questions are limited to one per entry by design.
 - **Book lookup** uses the public Open Library API; cover images load from covers.openlibrary.org in the browser. Results depend on that service and need network access from the server.

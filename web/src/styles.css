@@ -3460,3 +3460,41 @@ a.ref-chip:hover { border-color: var(--gold); text-decoration: none; }
   }
   .dynamic-particles, .dynamic-fog-band { display: none; }
 }
+
+/* ---------------------------------------------------------------- Today flow & Home cards */
+.today-card { padding: 18px 20px; }
+.today-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.today-kicker { display: inline-flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+.today-title { font-size: 1.2rem; margin-top: 2px; }
+.today-events { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; }
+.today-steps { display: grid; gap: 10px; }
+.today-step { border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; background: var(--surface); }
+.today-step.done { border-color: color-mix(in srgb, var(--moss) 40%, var(--border)); background: color-mix(in srgb, var(--moss) 5%, var(--surface)); }
+.today-step-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.today-step-num { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.74rem; font-weight: 700; background: var(--surface-3); color: var(--text-soft); }
+.today-step.done .today-step-num { background: var(--forest); color: #fff; }
+.today-step-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.today-step-status { margin-left: auto; }
+.today-step-body { margin-top: 8px; }
+.today-habit-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.today-habit-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); font-size: 0.84rem; cursor: pointer; color: var(--text); }
+.today-habit-chip:hover { border-color: var(--border-strong); }
+.today-habit-chip.done { background: var(--sage-soft); border-color: color-mix(in srgb, var(--moss) 45%, var(--border)); color: var(--forest-deep); }
+.today-habit-dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: inline-block; }
+.today-line-form { display: grid; gap: 8px; }
+.today-line-saved { gap: 8px; }
+.today-line-text { min-width: 0; font-size: 0.94rem; white-space: pre-wrap; }
+.today-task-list { display: flex; flex-direction: column; gap: 6px; }
+.today-task-chip { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; color: var(--text); font-size: 0.88rem; }
+.today-task-chip:hover { border-color: var(--border-strong); background: var(--surface-3); }
+.today-task-chip .truncate { min-width: 0; }
+.today-task-select { margin-top: 6px; max-width: 320px; }
+.today-task-picked { gap: 8px; }
+.today-weekly { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--gold) 55%, var(--border)); background: color-mix(in srgb, var(--gold) 7%, var(--surface)); }
+.home-rediscover { padding: 16px 18px; }
+.home-rediscover-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) {
+  .home-rediscover-grid { grid-template-columns: 1fr; gap: 12px; }
+  .today-card { padding: 14px; }
+  .today-step-status { margin-left: 0; }
+}

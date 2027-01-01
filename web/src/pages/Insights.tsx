@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { BarChart3, CalendarRange, Sparkles, RefreshCw } from 'lucide-react';
 import { api } from '../api';
 import { useFetch, formatDate, monthName, friendlyError } from '../utils';
@@ -39,7 +39,17 @@ export function InsightsPage() {
   const [saving, setSaving] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiAvailable, setAiAvailable] = useState(false);
-  const [tab, setTab] = useState<'retro' | 'weekly' | 'rediscover'>('retro');
+  const [tab, setTab] = useState<'retro' | 'weekly' | 'rediscover'>(() => {
+    const wanted = new URLSearchParams(window.location.search).get('tab');
+    return wanted === 'weekly' || wanted === 'rediscover' ? wanted : 'retro';
+  });
+  const [, setSearchParams] = useSearchParams();
+  const changeTab = (next: 'retro' | 'weekly' | 'rediscover') => {
+    setTab(next);
+    const params = new URLSearchParams(window.location.search);
+    if (next === 'retro') params.delete('tab'); else params.set('tab', next);
+    setSearchParams(params, { replace: true });
+  };
   const [week, setWeek] = useState(mondayKey());
 
   useEffect(() => { api<{ available: boolean }>('/api/ai/status').then((r) => setAiAvailable(r.available)).catch(() => {}); }, []);
@@ -76,9 +86,9 @@ export function InsightsPage() {
     <div className="page">
       <PageHeader title="Insights & retrospectives" subtitle="Patterns from your own data — nothing invented, nothing scored." />
       <div className="btn-group mb-3" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === 'retro'} className={tab === 'retro' ? 'active' : ''} onClick={() => setTab('retro')}>Retrospectives</button>
-        <button type="button" role="tab" aria-selected={tab === 'weekly'} className={tab === 'weekly' ? 'active' : ''} onClick={() => setTab('weekly')}>Weekly review</button>
-        <button type="button" role="tab" aria-selected={tab === 'rediscover'} className={tab === 'rediscover' ? 'active' : ''} onClick={() => setTab('rediscover')}>Rediscover</button>
+        <button type="button" role="tab" aria-selected={tab === 'retro'} className={tab === 'retro' ? 'active' : ''} onClick={() => changeTab('retro')}>Retrospectives</button>
+        <button type="button" role="tab" aria-selected={tab === 'weekly'} className={tab === 'weekly' ? 'active' : ''} onClick={() => changeTab('weekly')}>Weekly review</button>
+        <button type="button" role="tab" aria-selected={tab === 'rediscover'} className={tab === 'rediscover' ? 'active' : ''} onClick={() => changeTab('rediscover')}>Rediscover</button>
       </div>
 
       {stats.loading && !s ? <Loading /> : stats.error ? <ErrorBanner message={stats.error} onRetry={stats.reload} /> : !s ? null : (

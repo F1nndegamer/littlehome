@@ -25,6 +25,7 @@ import { RainScene, RainDivider } from '../rain';
 import { ForestScene, ForestDivider } from '../forest';
 import { HearthScene, HearthDivider } from '../hearth';
 import { DynamicScene, useDynamicStatus } from '../dynamicVisuals';
+import { TodayCard, HomeRediscoverCard } from '../TodayFlow';
 
 /* ------------------------------------------------------------- widget defs */
 export const WIDGET_DEFS: Record<string, { label: string; description: string; icon: React.ReactNode; defaultSize: 'sm' | 'md' | 'lg' }> = {
@@ -629,6 +630,13 @@ export function Dashboard() {
             Drag the handle to rearrange, rename or resize widgets, and remove the ones you do not need. Layout changes save automatically.
           </p>
         </div>
+      )}
+
+      {!editing && (
+        <>
+          <TodayCard />
+          <HomeRediscoverCard />
+        </>
       )}
 
       {loading && !data ? <Loading label="Opening your home…" /> : error ? (

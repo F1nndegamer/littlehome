@@ -19,6 +19,14 @@ initTheme();
 initSkin();
 initDynamicTheme();
 
+// The service worker makes LittleHome installable and receives push notifications.
+// It never caches API responses. Register only in production builds so Vite's dev server stays clean.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

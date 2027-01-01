@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { createApp } from './app.js';
 import { dataDir, getDb } from './db.js';
 import { startHackatimeScheduler } from './hackatime.js';
+import { startReminderScheduler } from './reminders.js';
 
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = Number(process.env.PORT) || 8787;
@@ -25,6 +26,9 @@ const server = app.listen(PORT, HOST, () => {
 
 // Automatic Hackatime sync (only accounts that are connected, due and opted in).
 startHackatimeScheduler(db);
+
+// Morning, evening and weekly review push reminders (only for opted-in accounts with a device).
+startReminderScheduler(db);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {

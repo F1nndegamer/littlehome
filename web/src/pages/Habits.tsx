@@ -123,7 +123,7 @@ function HabitForm({ habit, onClose, onSaved }: { habit?: any; onClose: () => vo
             </div>
           </Field>
         )}
-        <Field label="Reminder time (optional)" hint="LittleHome can send a browser notification while it is open in a tab.">
+        <Field label="Reminder time (optional)" hint="Sends a browser notification while a tab is open. For reminders while LittleHome is closed, turn on notifications in Settings."> 
           <input type="time" className="input" style={{ maxWidth: 180 }} value={remindAt} onChange={(e) => setRemindAt(e.target.value)} />
         </Field>
       </form>

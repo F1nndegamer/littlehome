@@ -10,6 +10,7 @@ import { getTheme, setTheme, getSkin, setSkin, getAppliedSkin, SKIN_NAMES, type 
 import { CustomThemeEditor } from '../CustomThemeEditor';
 import { DynamicSettingsPanel } from '../dynamicVisuals';
 import { FocusAndHackatimeSettings } from '../FocusSettings';
+import { NotificationSettings } from '../NotificationSettings';
 
 const AI_MODULE_LABELS: Record<string, string> = {
   journal: 'Journal', notes: 'Notes', projects: 'Projects', tasks: 'Tasks', goals: 'Goals', habits: 'Habits',
@@ -242,6 +243,8 @@ export function SettingsPage() {
           <button type="button" className="btn" disabled={saving === 'prefs'} onClick={() => void savePrefs()}>{saving === 'prefs' ? 'Saving…' : 'Save preferences'}</button>
         </div>
       )}
+
+      <NotificationSettings />
 
       <FocusAndHackatimeSettings />
 

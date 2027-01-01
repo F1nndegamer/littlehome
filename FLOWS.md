@@ -126,3 +126,23 @@ Seeded data is disposable and lives only in the local, gitignored `data/` folder
 ## Old themes and random remain intact
 - Start: signed out or signed in, switch through Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside and Your own theme
 - Expect: each applies its original `data-skin`, artwork and styling with no Moodscape atmosphere or scene. "Random each visit" still chooses only those six handmade looks and never picks Moodscape.
+
+## Installable app (PWA)
+- Start: signed in on a phone or desktop browser
+- Steps: open the browser menu and choose "Install app" / "Add to Home Screen", then open LittleHome from the home screen or app list
+- Expect: the app opens full screen with the LittleHome leaf icon and name, starts at `/`, and does not show browser tabs. In DevTools → Application, `sw.js` is active and no `/api/` responses appear in the cache. `/sw.js` is served with `Cache-Control: no-cache`.
+
+## Today flow on Home
+- Start: signed in on Home `/`
+- Steps: check a habit in step 1, write and save a short journal line in step 2, pick a top task in step 3, then press "Close the day", answer the three questions and pick a task for tomorrow, then press "Close the day"
+- Expect: each step shows its done state. The journal line saves once and edits in place. "Close the day" creates one guided journal entry titled "End of day · <date>" with the three questions, and the chosen task's due date becomes tomorrow. Closing again edits the same entry. On Sunday the card also shows the weekly review nudge with real numbers and links to Insights → Weekly review.
+
+## Rediscover card on Home
+- Start: signed in with at least one resting project, stale goal or old note
+- Steps: open Home `/`
+- Expect: a small Rediscover card shows resting projects, stale goals and old notes as links. It is hidden when there is nothing to show and is hidden while customizing the dashboard.
+
+## Push notifications and reminders
+- Start: signed in as the owner, desktop browser or installed phone app, Settings → Notifications & reminders
+- Steps: press "Turn on notifications for this device", allow the permission, press "Send test"; turn on the morning reminder, evening nudge and Sunday weekly review times and press "Save reminder settings"; close all LittleHome tabs or windows; wait for the reminder time
+- Expect: the test notification arrives with the LittleHome icon; at the set times the server sends a morning summary (events, due tasks, habits done), an evening nudge (skipped if the day is already closed) and, on Sunday, a weekly review message with real week numbers that opens `/insights?tab=weekly`. Each reminder is sent at most once per day (weekly once per week). "Turn off on this device" removes only this device.

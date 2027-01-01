@@ -3,6 +3,24 @@ import type { DB } from './db.js';
 import { id, nowIso, parseJson } from './util.js';
 import { addRelation, getTags } from './core.js';
 
+export interface ReminderSettings {
+  morningEnabled: boolean;
+  morningTime: string;
+  eveningEnabled: boolean;
+  eveningTime: string;
+  weeklyEnabled: boolean;
+  weeklyTime: string;
+}
+
+export const DEFAULT_REMINDERS: ReminderSettings = {
+  morningEnabled: false,
+  morningTime: '08:00',
+  eveningEnabled: false,
+  eveningTime: '21:00',
+  weeklyEnabled: false,
+  weeklyTime: '17:00',
+};
+
 export interface AutomationSettings {
   autoAchievements: boolean;
   autoCompleteGoals: boolean;
@@ -26,6 +44,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   aiPrivacy: { excludedModules: [], journalFollowups: true, journalIdeas: true },
   calendar: { showTasks: true },
   reflections: {},
+  reminders: { ...DEFAULT_REMINDERS },
 };
 
 export function getSetting<T>(db: DB, userId: string, key: string): T {
