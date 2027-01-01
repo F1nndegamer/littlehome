@@ -11,6 +11,9 @@ import { FocusPage } from './pages/Focus';
 import { useAuth } from './auth';
 import { getTheme, setTheme } from './theme';
 import { HangingPlant } from './woodland';
+import { RainAtmosphere, RainCloud } from './rain';
+import { ForestAtmosphere, ForestBranch, ForestGrove } from './forest';
+import { HearthAtmosphere, HearthPendant, HearthShelf } from './hearth';
 import { QuickCapture } from './QuickCapture';
 import { SearchPalette } from './SearchPalette';
 import { AuthPage } from './pages/AuthPage';
@@ -109,6 +112,19 @@ function Shell() {
     window.scrollTo({ top: 0 });
   }, [location.pathname]);
 
+  // While the mobile drawer is open, keep the page behind it still and let Escape close it.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSidebarOpen(false); };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [sidebarOpen]);
+
   // Leaving the Focus & Time page applies the user's choice (keep / pause / finish) to a running session.
   useEffect(() => {
     const prev = prevPathRef.current;
@@ -173,42 +189,50 @@ function Shell() {
 
   return (
     <div className="app-shell">
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main navigation">
+      <RainAtmosphere />
+      <ForestAtmosphere />
+      <HearthAtmosphere />
+      <aside id="main-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main navigation">
         <HangingPlant />
-        <Link to="/" className="brand">
+        <RainCloud />
+        <ForestBranch />
+        <HearthPendant />
+        <Link to="/" className="brand" onClick={() => setSidebarOpen(false)}>
           <span className="brand-mark"><Leaf size={19} /></span>
           <span>
             <span className="brand-name">LittleHome</span>
             <span className="brand-sub" style={{ display: 'block' }}>your cozy corner</span>
           </span>
         </Link>
-        <nav>
+        <nav className="sidebar-nav" aria-label="Sections">
           {NAV.map((sec) => (
             <div className="nav-group" key={sec.group || 'home'}>
               {sec.group && <div className="nav-group-label">{sec.group}</div>}
               {sec.items.map((item) => (
-                <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+                <NavLink key={item.to} to={item.to} end={item.end} onClick={() => setSidebarOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
                   {item.icon} {item.label}
                 </NavLink>
               ))}
             </div>
           ))}
         </nav>
+        <ForestGrove />
+        <HearthShelf />
         <div className="sidebar-footer">
-          <NavLink to="/settings" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Settings size={17} /> Settings</NavLink>
-          <button type="button" className="nav-link" style={{ border: 0, background: 'transparent', width: '100%', textAlign: 'left' }} onClick={toggleTheme}>
+          <NavLink to="/settings" onClick={() => setSidebarOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}><Settings size={17} /> Settings</NavLink>
+          <button type="button" className="nav-link nav-button" onClick={toggleTheme}>
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />} {theme === 'dark' ? 'Light theme' : 'Dark theme'}
           </button>
-          <button type="button" className="nav-link" style={{ border: 0, background: 'transparent', width: '100%', textAlign: 'left' }} onClick={() => void logout()} title={user?.username}>
+          <button type="button" className="nav-link nav-button" onClick={() => void logout()} title={user?.username}>
             <LogOut size={17} /> Sign out
           </button>
         </div>
       </aside>
-      <div className={`sidebar-backdrop ${sidebarOpen ? 'show' : ''}`} onClick={() => setSidebarOpen(false)} />
+      <div className={`sidebar-backdrop ${sidebarOpen ? 'show' : ''}`} aria-hidden="true" onClick={() => setSidebarOpen(false)} />
 
       <div className="main" data-section={location.pathname.split('/')[1] || 'home'}>
         <header className="topbar">
-          <button type="button" className="icon-btn mobile-menu-btn" aria-label="Open navigation" onClick={() => setSidebarOpen((s) => !s)}>
+          <button type="button" className="icon-btn mobile-menu-btn" aria-label={sidebarOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={sidebarOpen} aria-controls="main-sidebar" onClick={() => setSidebarOpen((s) => !s)}>
             {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
           <span className="topbar-title">{pageTitle(location.pathname)}</span>

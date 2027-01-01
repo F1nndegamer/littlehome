@@ -10,6 +10,9 @@ import { useDebounced, itemRoute, TYPE_LABELS, friendlyError } from './utils';
 import { useToast } from './toast';
 import { useNavigate } from 'react-router-dom';
 import { BranchSprig, EmptyBotanical, Mushroom } from './woodland';
+import { RainHeadCloud, RainEmptyArt } from './rain';
+import { ForestFern, ForestEmptyArt } from './forest';
+import { HearthHeadMantel, HearthEmptyArt } from './hearth';
 
 /* -------------------------------------------------------------- page header */
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
@@ -17,6 +20,9 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
     <div className="page-header">
       <BranchSprig className="wd-head-branch" />
       <Mushroom className="wd-head-mushroom" />
+      <RainHeadCloud />
+      <ForestFern />
+      <HearthHeadMantel />
       <div className="page-header-text">
         <h1>{title}</h1>
         {subtitle && <p className="subtitle">{subtitle}</p>}
@@ -49,6 +55,9 @@ export function EmptyState({ icon, title, text, action }: { icon?: ReactNode; ti
   return (
     <div className="empty">
       <div className="wd-empty-art" aria-hidden="true"><EmptyBotanical /></div>
+      <div className="rain-empty-wrap" aria-hidden="true"><RainEmptyArt /></div>
+      <div className="forest-empty-wrap" aria-hidden="true"><ForestEmptyArt /></div>
+      <div className="hearth-empty-wrap" aria-hidden="true"><HearthEmptyArt /></div>
       {icon && <div className="empty-icon">{icon}</div>}
       <h3>{title}</h3>
       {text && <p>{text}</p>}

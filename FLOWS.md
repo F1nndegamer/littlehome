@@ -1,0 +1,104 @@
+# Main flows
+
+Local app: web on http://127.0.0.1:5173, API on http://127.0.0.1:8787. Test account: `awen` (display name Awen).
+Seeded data is disposable and lives only in the local, gitignored `data/` folder.
+
+## Sign in
+- Start: `/` while signed out
+- Steps: enter Username `awen` and Password, click "Sign in"
+- Expect: dashboard heading "Good afternoon, Awen." (or the greeting for the current hour), widget cards, and the sidebar with Home active
+
+## Wrong password shows an error
+- Start: `/` while signed out
+- Steps: enter Username `awen`, a wrong password, click "Sign in"
+- Expect: an inline alert explaining the sign-in failed; the user stays on the sign-in screen
+
+## Show and hide password
+- Start: sign-in screen
+- Steps: type a password, click the "Show password" button, then click "Hide password"
+- Expect: the field switches from hidden to visible text and back without losing the value
+
+## Sidebar navigation
+- Start: signed in on Home
+- Steps: click "Journal", then "Habits", then "Calendar", then "Settings"
+- Expect: each page opens with its title in the topbar; the matching sidebar link is highlighted; the sidebar footer (Settings / theme / Sign out) stays visible without scrolling the page
+
+## Theme switch
+- Start: signed in on Home
+- Steps: click "Dark theme" in the sidebar footer, then reload
+- Expect: dark colors apply, the control reads "Light theme", and the choice survives the reload; switching back restores the light theme
+
+## Sign out
+- Start: signed in on Home
+- Steps: click "Sign out" in the sidebar footer
+- Expect: the "Welcome back" sign-in screen replaces the dashboard
+
+## Habit check-off on Home
+- Start: signed in on Home with "Read 20 pages" unticked
+- Steps: click the "Read 20 pages" habit circle
+- Expect: it becomes ticked and the count rises from "0 of 3 done today" to "1 of 3 done today"; clicking again unticks it and the count returns
+
+## Quick capture a task
+- Start: signed in on Home
+- Steps: click "Capture" in the topbar, choose "Task", type a title, optionally set a due date, click Save
+- Expect: a "Task added" toast; when a due date is set the new task appears under "Upcoming deadlines" with its full-word relative label (undated tasks go to the Tasks list instead)
+
+## Search palette
+- Start: signed in on Home
+- Steps: click "Search…" in the topbar, type "Hobbit"
+- Expect: the "Search LittleHome" dialog opens and lists the reading result for The Hobbit; Escape closes it
+
+## Calendar all-day events
+- Start: signed in on Home, with a date-only holiday whose feed timestamps are UTC midnight boundaries
+- Steps: open Home and read "Today's calendar"
+- Expect: the holiday row reads "All day" instead of "00:00 – 00:00" (or 01:00 – 01:00 in CET)
+
+## Mobile navigation drawer
+- Start: signed in on Home at a 390px-wide viewport
+- Steps: tap the menu button, click "Journal" in the drawer
+- Expect: the drawer opens over the page, closes after navigating, and the Journal page is shown
+
+# Requested polish checks
+
+## Sign-in screen, every theme
+- Start: `/` while signed out
+- Expect classic: a tidy single card on a soft background, brand, heading "Welcome back", two fields, "Sign in", and the private-by-design note below.
+- Expect woodland: the same form joined to a woodland treehouse scene panel on desktop; on a 390px screen the scene sits above the form and the form remains fully visible and usable.
+- Expect rain: the form joins a rainy-window scene with a warm mug and lamplight plus the quote "Let the rain wash the day away."; on mobile the scene sits above the form with no clipped text.
+- Expect forest: the brand on the form card stays dark and readable; the scene shows layered gradient pines, a cabin, ferns and mushrooms with the quote "Take a slow breath among the pines."; on mobile the scene sits above the form with no clipped text.
+- Expect hearth: the form card sits beside a warm fireplace-nook scene (armchair, mug on a side table, string lights, sunset window, sleeping cat) with the quote "Come in, rest by the fire."; in dark mode the room is lamplit; on mobile the scene sits above the form with no clipped text.
+- Expect custom: only the user's palette, typeface, radius and pattern apply, with no built-in illustration.
+- Expect dark mode on every theme: scenes, fields, brand and helper text keep readable contrast; no clipped or overlapping text.
+- Expect setup mode (`needsSetup`): headings "Welcome home", fields Username, Display name (optional), Password, Repeat password, and button "Create my LittleHome" still work.
+
+## Sidebar at short desktop heights
+- Start: signed in at 1440×766 in every theme
+- Expect: brand text and theme ornaments (hanging plant, rain cloud, forest branch, pendant lamp) do not cover the brand; the Hearthside mantel shelf hides below 680px viewport height so the footer stays visible; navigation scrolls inside its own slim, styled scroll area; Settings, theme toggle and Sign out are always visible at the bottom.
+
+## Dashboard polish
+- Start: signed in on Home at 1440×900 and 390×844
+- Expect: hero and greeting unchanged in structure; all-day holidays show "All day"; deadline relative labels read in full words ("tomorrow", "in 2 days", "1 day overdue") instead of "in 2d"; no horizontal overflow on mobile.
+
+## No regressions
+- Every flow above still passes, and the browser console has no errors.
+
+## Visual themes: Cozy Rain, Forest and Hearthside
+- Start: signed in, Settings → Appearance → Visual theme
+- Steps: choose "Cozy Rain", "Forest", then "Hearthside"; check Home, Journal, Books and Settings in both Light and Dark
+- Expect rain: blue-grey rainy palette, subtle falling rain streaks and shimmer, cloud sidebar ornament, rain-window hero scene and dividers; light is misty daylight, dark is rainy lamplight; text and controls stay readable.
+- Expect forest: light morning clearing and dark moonlit forest with warm cabin windows; dark-green sidebar with cream/gold links, branch at the top, mini grove above the footer, fern header ornament, forest hero scene and layered treeline along the bottom; pine shapes use green gradients, never flat black.
+- Expect hearth: warm oat paper and terracotta/amber controls; dark walnut sidebar with cream/gold links, hanging pendant lamp and illustrated mantel shelf above the footer; terracotta-toned page headers with a mantel ornament on pages without actions; the hero shows the fireplace room scene and a warm flame divider; dark mode is a lamplit espresso room with glowing embers; text and controls stay readable.
+- Expect: the choice is saved in this browser as `lh-skin` and survives reload.
+
+## Your own theme
+- Start: signed in, Settings → Appearance → choose "Your own theme"
+- Steps: edit colors on Light palette, switch to Dark palette and edit colors, change Typeface, Corner roundness and Backdrop pattern; check the mini preview updates live; reload; then press Reset
+- Expect: every edit applies immediately, persists in `lh-custom-theme` across navigation and reload, and dark edits show when Theme is Dark. Contrast status shows "easy to read" at 4.5:1 or higher and a warning below that. The editor opens on the palette matching the current Light/Dark theme.
+- Expect Reset restores the default custom palette, typeface, radius and pattern (button disabled when already default).
+- Expect mobile (390px): the editor stacks to one column, all fields fit the viewport, and Settings has no horizontal overflow.
+
+## Random each visit
+- Start: signed in, Settings → Appearance → choose "Random each visit"
+- Steps: read the visit note and helper copy, open Home, reload several times, then open a new tab
+- Expect: `lh-skin` stores `random`; the page applies one concrete theme from Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside or Your own theme; the visit note reads "This visit: <name>." and the Light/Dark helper text describes that theme; the picker description mentions six looks.
+- Expect: reloading or opening a new tab picks a new theme each time and never repeats the immediately previous pick (tracked in sessionStorage `lh-last-random-skin`); sidebar, hero art, ornaments and sign-in scene all match the applied theme.

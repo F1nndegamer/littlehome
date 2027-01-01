@@ -6,7 +6,8 @@ import { useAuth } from '../auth';
 import { useFetch, formatDate, formatDateTime, fmtBytes, friendlyError } from '../utils';
 import { PageHeader, Loading, ErrorBanner, Field, useConfirm } from '../ui';
 import { useToast } from '../toast';
-import { getTheme, setTheme, getSkin, setSkin, type ThemeChoice, type SkinChoice } from '../theme';
+import { getTheme, setTheme, getSkin, setSkin, getAppliedSkin, SKIN_NAMES, type ConcreteSkin, type ThemeChoice, type SkinChoice } from '../theme';
+import { CustomThemeEditor } from '../CustomThemeEditor';
 import { FocusAndHackatimeSettings } from '../FocusSettings';
 
 const AI_MODULE_LABELS: Record<string, string> = {
@@ -40,6 +41,7 @@ export function SettingsPage() {
   const [saving, setSaving] = useState<string | null>(null);
   const [theme, setThemeState] = useState<ThemeChoice>(getTheme());
   const [skin, setSkinState] = useState<SkinChoice>(getSkin());
+  const [appliedSkin, setAppliedSkinState] = useState<ConcreteSkin>(getAppliedSkin());
   const [pw, setPw] = useState({ current: '', next: '', confirm: '' });
   const [pwBusy, setPwBusy] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
@@ -59,7 +61,10 @@ export function SettingsPage() {
 
   useEffect(() => {
     const onTheme = (e: Event) => setThemeState((e as CustomEvent).detail as ThemeChoice);
-    const onSkin = (e: Event) => setSkinState((e as CustomEvent).detail as SkinChoice);
+    const onSkin = (e: Event) => {
+      setSkinState((e as CustomEvent).detail as SkinChoice);
+      setAppliedSkinState(getAppliedSkin());
+    };
     window.addEventListener('lh:theme', onTheme);
     window.addEventListener('lh:skin', onSkin);
     return () => { window.removeEventListener('lh:theme', onTheme); window.removeEventListener('lh:skin', onSkin); };
@@ -163,6 +168,8 @@ export function SettingsPage() {
 
   if (settings.loading && !settings.data) return <div className="page"><Loading /></div>;
   if (settings.error) return <div className="page"><ErrorBanner message={settings.error} onRetry={settings.reload} /></div>;
+
+  const skinCopy = skin === 'random' ? appliedSkin : skin;
 
   return (
     <div className="page page-narrow">
@@ -302,7 +309,49 @@ export function SettingsPage() {
               <span className="xs muted">A decorated woodland treehouse: deep forest green, timber, botanicals and warm lamplight.</span>
             </span>
           </button>
+          <button type="button" className={`skin-option ${skin === 'rain' ? 'active' : ''}`} aria-pressed={skin === 'rain'} onClick={() => setSkin('rain')}>
+            <span className="skin-preview skin-preview-rain" aria-hidden="true"><i /><i /><i /><i /></span>
+            <span className="skin-option-text">
+              <span className="strong">Cozy Rain</span>
+              <span className="xs muted">A rain-streaked window, soft blue-grey paper, a warm mug and lamplight with gentle falling drops.</span>
+            </span>
+          </button>
+          <button type="button" className={`skin-option ${skin === 'forest' ? 'active' : ''}`} aria-pressed={skin === 'forest'} onClick={() => setSkin('forest')}>
+            <span className="skin-preview skin-preview-forest" aria-hidden="true"><i /><i /><i /><i /></span>
+            <span className="skin-option-text">
+              <span className="strong">Forest</span>
+              <span className="xs muted">A cabin clearing among layered pines: branch, grove, fern and mushroom artwork in a deep green palette.</span>
+            </span>
+          </button>
+          <button type="button" className={`skin-option ${skin === 'hearth' ? 'active' : ''}`} aria-pressed={skin === 'hearth'} onClick={() => setSkin('hearth')}>
+            <span className="skin-preview skin-preview-hearth" aria-hidden="true"><i /><i /><i /><i /></span>
+            <span className="skin-option-text">
+              <span className="strong">Hearthside</span>
+              <span className="xs muted">A warm reading nook by the fire: terracotta and oat paper, a glowing hearth scene, pendant lamp and mantel shelf.</span>
+            </span>
+          </button>
+          <button type="button" className={`skin-option ${skin === 'custom' ? 'active' : ''}`} aria-pressed={skin === 'custom'} onClick={() => setSkin('custom')}>
+            <span className="skin-preview skin-preview-custom" aria-hidden="true"><i /><i /><i /><i /></span>
+            <span className="skin-option-text">
+              <span className="strong">Your own theme</span>
+              <span className="xs muted">Choose every color, the typeface, corner roundness and backdrop pattern yourself.</span>
+            </span>
+          </button>
+          <button type="button" className={`skin-option skin-option-random ${skin === 'random' ? 'active' : ''}`} aria-pressed={skin === 'random'} onClick={() => setSkin('random')}>
+            <span className="skin-preview skin-preview-random" aria-hidden="true"><i /><i /><i /><i /></span>
+            <span className="skin-option-text">
+              <span className="strong">Random each visit</span>
+              <span className="xs muted">Surprise me: picks a different theme from the six looks every time LittleHome opens.</span>
+            </span>
+          </button>
         </div>
+        {skin === 'custom' && <CustomThemeEditor />}
+        {skin === 'random' && (
+          <p className="skin-visit-note" role="status">
+            <span className="strong">This visit: {SKIN_NAMES[appliedSkin]}.</span>{' '}
+            <span className="muted">Each new opening or reload rolls a different theme so you can enjoy them all. Pick a fixed theme above to stay on one.</span>
+          </p>
+        )}
         <p className="xs muted mt-1 mb-3">The visual theme applies to every page and works with both light and dark mode. It is saved in this browser.</p>
         <div className="row wrap">
           <span className="label">Theme</span>
@@ -311,7 +360,17 @@ export function SettingsPage() {
               <button key={t} type="button" className={theme === t ? 'active' : ''} onClick={() => { setTheme(t); }}>{t[0].toUpperCase() + t.slice(1)}</button>
             ))}
           </div>
-          <span className="xs muted">Light is the primary LittleHome look: cream paper, sage and forest green.</span>
+          <span className="xs muted">
+            {skinCopy === 'custom'
+              ? 'Light and dark use separate palettes from your own theme above.'
+              : skinCopy === 'rain'
+                ? 'Light is misty daylight blue; dark is a rainy evening lit by lamplight.'
+                : skinCopy === 'forest'
+                  ? 'Light is a morning clearing; dark is a moonlit forest with warm cabin windows.'
+                  : skinCopy === 'hearth'
+                    ? 'Light is a warm afternoon by the fire; dark is a lamplit evening with glowing embers.'
+                    : 'Light is the primary LittleHome look: cream paper, sage and forest green.'}
+          </span>
         </div>
       </section>
 

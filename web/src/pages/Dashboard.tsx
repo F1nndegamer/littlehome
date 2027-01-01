@@ -20,7 +20,10 @@ import { useFetch, todayKey, formatDate, formatTime, relativeDay, dueClass, addD
 import { EmptyState, ErrorBanner, Loading, Progress, Modal, useConfirm } from '../ui';
 import { useToast } from '../toast';
 import { QuickCapture } from '../QuickCapture';
-import { Fireflies, TreehouseScene, WoodlandDivider } from '../woodland';
+import { Fireflies, TreehouseScene, WoodlandDivider, useSkin } from '../woodland';
+import { RainScene, RainDivider } from '../rain';
+import { ForestScene, ForestDivider } from '../forest';
+import { HearthScene, HearthDivider } from '../hearth';
 
 /* ------------------------------------------------------------- widget defs */
 export const WIDGET_DEFS: Record<string, { label: string; description: string; icon: React.ReactNode; defaultSize: 'sm' | 'md' | 'lg' }> = {
@@ -308,7 +311,7 @@ function UpcomingDeadlinesWidget({ days = 14 }: { days?: number }) {
           <Link key={`${it.to}-${i}`} to={it.to} className="list-row clickable" style={{ color: 'inherit', textDecoration: 'none' }}>
             <span className={`badge-dot cs-${it.kind === 'Task' ? 'sage' : it.kind === 'Goal' ? 'gold' : it.kind === 'Project' ? 'moss' : 'wood'}`} style={{ background: `var(--${it.kind === 'Task' ? 'sage' : it.kind === 'Goal' ? 'gold' : it.kind === 'Project' ? 'moss' : 'wood'})` }} />
             <span className="grow truncate">{it.title}</span>
-            <span className={`xs mono ${dueClass(it.date)}`} style={{ flexShrink: 0 }}>{d < 0 ? `${-d}d overdue` : d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d}d`}</span>
+            <span className={`xs mono ${dueClass(it.date)}`} style={{ flexShrink: 0 }}>{d < 0 ? `${-d} ${-d === 1 ? 'day' : 'days'} overdue` : d === 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`}</span>
           </Link>
         );
       })}
@@ -502,6 +505,7 @@ function WidgetShell({
 
 export function Dashboard() {
   const { user } = useAuth();
+  const skin = useSkin();
   const { data, loading, error, reload, setData } = useFetch<{ items: WidgetRow[] }>('/api/dashboard');
   const [editing, setEditing] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
@@ -591,15 +595,20 @@ export function Dashboard() {
 
   return (
     <div className="page">
-      <div className="hero-hello">
+      <div className="hero-hello" data-hero-skin={skin}>
         <div className="wd-hero-art" aria-hidden="true">
-          <Fireflies count={6} />
-          <TreehouseScene />
+          {skin === 'woodland' && <><Fireflies count={6} /><TreehouseScene /></>}
+          {skin === 'rain' && <RainScene />}
+          {skin === 'forest' && <ForestScene />}
+          {skin === 'hearth' && <HearthScene />}
         </div>
         <div className="hero-text">
           <div className="date">{formatDate(todayKey(), 'long')}</div>
           <h1>{greeting}, {name}<span style={{ color: 'var(--sage)' }}>.</span></h1>
-          <WoodlandDivider />
+          {skin === 'woodland' && <WoodlandDivider />}
+          {skin === 'rain' && <RainDivider />}
+          {skin === 'forest' && <ForestDivider />}
+          {skin === 'hearth' && <HearthDivider />}
         </div>
         <div className="page-actions">
           <button type="button" className={`btn btn-outline ${editing ? 'active' : ''}`} onClick={() => setEditing((e) => !e)}>

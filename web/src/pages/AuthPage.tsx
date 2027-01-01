@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { Leaf } from 'lucide-react';
+import { Eye, EyeOff, Leaf, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../auth';
 import { Field } from '../ui';
 import { friendlyError } from '../utils';
+import { Fireflies, TreehouseScene, useSkin } from '../woodland';
+import { RainScene } from '../rain';
+import { ForestScene } from '../forest';
+import { HearthScene } from '../hearth';
 
 export function AuthPage() {
   const { needsSetup, setup, login } = useAuth();
+  const skin = useSkin();
+  const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -28,9 +34,20 @@ export function AuthPage() {
     }
   };
 
+  const inputType = showPassword ? 'text' : 'password';
+  const hasScene = skin !== 'classic' && skin !== 'custom';
+  const quote = skin === 'rain'
+    ? 'Let the rain wash the day away.'
+    : skin === 'forest'
+      ? 'Take a slow breath among the pines.'
+      : skin === 'hearth'
+        ? 'Come in, rest by the fire.'
+        : 'A quiet corner for your days.';
+
   return (
     <div className="auth-page">
-      <div className="auth-card">
+      <div className={`auth-shell ${hasScene ? 'has-scene' : ''}`} data-auth-skin={skin}>
+        <div className="auth-card">
         <div className="brand">
           <span className="brand-mark"><Leaf size={19} /></span>
           <span>
@@ -54,11 +71,25 @@ export function AuthPage() {
             </Field>
           )}
           <Field label="Password" htmlFor="auth-password" hint={needsSetup ? 'At least 8 characters.' : undefined}>
-            <input id="auth-password" className="input" type="password" autoComplete={needsSetup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={needsSetup ? 8 : 1} />
+            <div className="password-field">
+              <input id="auth-password" className="input" type={inputType} autoComplete={needsSetup ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} required minLength={needsSetup ? 8 : 1} />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                title={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
           </Field>
           {needsSetup && (
             <Field label="Repeat password" htmlFor="auth-confirm">
-              <input id="auth-confirm" className="input" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} />
+              <div className="password-field">
+                <input id="auth-confirm" className="input" type={inputType} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} />
+              </div>
             </Field>
           )}
           {error && <div className="error-banner mb-2" role="alert">{error}</div>}
@@ -66,7 +97,18 @@ export function AuthPage() {
             {busy ? 'One moment…' : needsSetup ? 'Create my LittleHome' : 'Sign in'}
           </button>
         </form>
+        </div>
+        {hasScene && (
+          <aside className="auth-scene" aria-hidden="true">
+            {skin === 'woodland' && <><Fireflies count={6} /><TreehouseScene /></>}
+            {skin === 'rain' && <RainScene />}
+            {skin === 'forest' && <ForestScene />}
+            {skin === 'hearth' && <HearthScene />}
+            <p className="auth-quote">{quote}</p>
+          </aside>
+        )}
       </div>
+      <p className="auth-note"><ShieldCheck size={14} aria-hidden="true" /> Private by design. Everything stays on your own server.</p>
     </div>
   );
 }

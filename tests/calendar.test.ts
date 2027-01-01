@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import http from 'node:http';
 import { makeApp, signedIn } from './helpers.js';
+import { clearCalendarCache, isDateOnlyUtcSpan } from '../server/calendar.js';
 
 interface CalStub {
   events: Record<string, unknown>[];
+  feedEvents?: Record<string, unknown>[];
   tasks: unknown[];
   feedUrl: string | null;
   writable: boolean;
@@ -30,7 +32,7 @@ function startStub(): Promise<string> {
         res.end(JSON.stringify({
           version: 1,
           timezone: 'Europe/Amsterdam',
-          events: [
+          events: stub.feedEvents ?? [
             { id: 'ev-1', title: 'Dentist', start: '2026-06-10T09:00:00.000Z', end: '2026-06-10T10:00:00.000Z', allDay: false, date: '2026-06-10', color: 'blue', category: 'health', source: 'local' },
             { id: 'ev-ext', title: 'Festival', start: '2026-06-12T12:00:00.000Z', end: '2026-06-12T20:00:00.000Z', allDay: false, date: '2026-06-12', color: 'red', source: 'google' },
             { id: 'task:abc', title: 'Pay rent', start: '2026-06-15T09:00:00.000Z', end: '2026-06-15T09:00:00.000Z', allDay: true, date: '2026-06-15', color: 'blue', source: 'local' },
@@ -124,6 +126,7 @@ beforeEach(async () => {
   process.env.CALENDAR_BASE_URL = baseUrl;
   stub.writable = false;
   stub.puts = 0;
+  stub.feedEvents = undefined;
   stub.events = [
     { id: 'ev-1', title: 'Dentist', start: '2026-06-10T09:00:00.000Z', end: '2026-06-10T10:00:00.000Z', color: 'blue', source: 'local' },
     { id: 'ev-ext', title: 'Festival', start: '2026-06-12T12:00:00.000Z', end: '2026-06-12T20:00:00.000Z', color: 'red', source: 'google' },
@@ -157,6 +160,27 @@ describe('calendar integration (mocked calendar server)', () => {
     const old = await agent.get('/api/calendar/events?from=2019-03-25&to=2019-04-05');
     expect(old.body.events.map((e: any) => e.title)).toEqual(['Old memory, 2019']);
     expect(old.body.events[0].allDay).toBe(true);
+  });
+
+  it('shows imported date-only holidays as all-day even when the feed says allDay: false', async () => {
+    stub.feedEvents = [
+      { id: 'holiday', title: "New Year's Day", start: '2027-01-01T00:00:00.000Z', end: '2027-01-03T00:00:00.000Z', allDay: false, date: '2027-01-01', color: 'green', source: 'google' },
+      { id: 'late', title: 'Late dinner', start: '2027-01-01T22:00:00.000Z', end: '2027-01-01T23:00:00.000Z', allDay: false, date: '2027-01-01', color: 'blue', source: 'local' },
+    ];
+    clearCalendarCache();
+    try {
+      const res = await agent.get('/api/calendar/events?from=2027-01-01&to=2027-01-02');
+      expect(res.status).toBe(200);
+      const holiday = res.body.events.find((e: any) => e.id === 'holiday');
+      const late = res.body.events.find((e: any) => e.id === 'late');
+      expect(holiday.allDay).toBe(true);
+      expect(late.allDay).toBe(false);
+      expect(isDateOnlyUtcSpan('2027-01-01T00:00:00.000Z', '2027-01-01T12:00:00.000Z')).toBe(false);
+      expect(isDateOnlyUtcSpan('2027-01-01T00:00:00.000Z', '2027-01-02T00:00:00.000Z')).toBe(true);
+    } finally {
+      stub.feedEvents = undefined;
+      clearCalendarCache();
+    }
   });
 
   it('links an event to LittleHome items and removes the link when empty', async () => {

@@ -4,13 +4,13 @@
  * when <html data-skin="woodland"> is active (see the Woodland CSS section).
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { getSkin, type SkinChoice } from './theme';
+import { getAppliedSkin, type ConcreteSkin } from './theme';
 
-/** Current visual skin, kept in sync with the lh:skin event. */
-export function useSkin(): SkinChoice {
-  const [skin, setSkinState] = useState<SkinChoice>(() => (typeof document !== 'undefined' && document.documentElement.dataset.skin === 'woodland' ? 'woodland' : getSkin()));
+/** The concrete theme currently painted, kept in sync with the lh:skin event. */
+export function useSkin(): ConcreteSkin {
+  const [skin, setSkinState] = useState<ConcreteSkin>(() => (typeof document !== 'undefined' ? getAppliedSkin() : 'classic'));
   useEffect(() => {
-    const onSkin = (e: Event) => setSkinState((e as CustomEvent).detail as SkinChoice);
+    const onSkin = () => setSkinState(getAppliedSkin());
     window.addEventListener('lh:skin', onSkin);
     return () => window.removeEventListener('lh:skin', onSkin);
   }, []);

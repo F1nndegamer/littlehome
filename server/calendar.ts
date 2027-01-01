@@ -48,6 +48,22 @@ export function clearCalendarCache(): void {
   cache.clear();
 }
 
+/**
+ * Some imported holidays arrive with the date-only window encoded as UTC
+ * midnight boundaries and `allDay: false` (e.g. 2026-12-31T00:00:00.000Z to
+ * 2027-01-02T00:00:00.000Z). Treat a whole-day UTC-midnight span as all-day so
+ * the UI does not show it as “00:00 – 00:00”.
+ */
+export function isDateOnlyUtcSpan(start: string, end: string): boolean {
+  const s = new Date(start);
+  const e = new Date(end);
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return false;
+  const isUtcMidnight = (d: Date) => d.getUTCHours() === 0 && d.getUTCMinutes() === 0 && d.getUTCSeconds() === 0 && d.getUTCMilliseconds() === 0;
+  const day = 86_400_000;
+  const span = e.getTime() - s.getTime();
+  return isUtcMidnight(s) && isUtcMidnight(e) && span >= day && span % day === 0;
+}
+
 export async function fetchDeviceFeed(days: number, fetchImpl: typeof fetch = fetch): Promise<CalEvent[]> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (process.env.CALENDAR_DEVICE_TOKEN) headers.Authorization = `Bearer ${process.env.CALENDAR_DEVICE_TOKEN}`;
@@ -63,7 +79,7 @@ export async function fetchDeviceFeed(days: number, fetchImpl: typeof fetch = fe
       title: e.title,
       start: e.start,
       end: e.end,
-      allDay: e.allDay === true,
+      allDay: e.allDay === true || isDateOnlyUtcSpan(e.start, e.end),
       date: typeof e.date === 'string' ? e.date : e.start.slice(0, 10),
       color: typeof e.color === 'string' ? e.color : 'blue',
       category: typeof e.category === 'string' ? e.category : undefined,

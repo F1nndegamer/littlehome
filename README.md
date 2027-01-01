@@ -41,15 +41,29 @@ See [`PLAN.md`](./PLAN.md) for the data model, API contracts, navigation and des
 | **Goal breakdown** | In a goal, *Break it down with AI* suggests milestones, first tasks, steps, obstacles and a timeline. You can edit, reorder and remove items first; nothing is saved until you approve. |
 | **Quick capture** | Available from every page: journal entry, task, idea, note, memory, achievement, event, goal. |
 | **Global search** | `Ctrl/⌘+K` or `/` opens a palette that searches across every module, including time entries (opens the entry in Focus & Time history). |
-| **Settings** | Automation switches, journal/calendar preferences, optional AI helper, AI privacy (allowed modules, follow-ups, ideas), visual theme (Classic / Cozy Woodland), theme (light / dark / system), export, import, backups, password change. |
+| **Settings** | Automation switches, journal/calendar preferences, optional AI helper, AI privacy (allowed modules, follow-ups, ideas), visual theme (Classic / Cozy Woodland / Cozy Rain / Forest / Hearthside / your own theme / random each visit), theme (light / dark / system), export, import, backups, password change. |
 
-**Themes.** Settings → Appearance has two visual themes: **Classic** (the original cream, sage and
-forest-green look) and **Cozy Woodland** (a decorated woodland treehouse: deep forest green, timber,
-botanicals, a treehouse welcome scene, wooden-sign headings and per-module character). Both work in
-light and dark mode. The switch applies immediately, is saved in the browser (`localStorage`) and
-persists across sessions. Classic is untouched by the Woodland styles: all Woodland rules live under
-`[data-skin='woodland']` in `web/src/styles.css`. Layout is desktop-first and works on tablet and
-phone (drawer navigation).
+**Themes.** Settings → Appearance has six visual looks plus a random mode:
+- **Classic** — the original cream, sage and forest-green look.
+- **Cozy Woodland** — a decorated woodland treehouse with deep forest green, timber, botanicals, a
+  treehouse welcome scene, wooden-sign headings and per-module character.
+- **Cozy Rain** — a rain-streaked window, soft blue-grey paper, a warm mug and lamplight, with subtle
+  falling drops and an illustrated rainy-window welcome scene.
+- **Forest** — a cabin clearing among layered gradient pines, with a branch ornament, mini grove above
+  the sidebar footer, fern header art and a fern-and-mushroom forest hero scene.
+- **Hearthside** — a warm fireplace reading nook: oat paper, terracotta and amber accents, a dark
+  walnut sidebar with a hanging pendant lamp and mantel shelf, a glowing fireplace room scene with an
+  armchair, mug, string lights and a sleeping cat, plus drifting embers in the background.
+- **Your own theme** — choose light and dark palettes, typeface, corner roundness and a backdrop
+  pattern in the built-in editor; edits save in `localStorage`.
+- **Random each visit** — picks a different concrete theme on each page load or new tab from the six
+  looks above, without repeating the immediately previous pick in the same browser session.
+
+Every theme works in light and dark mode, and the choice applies immediately, is saved in the browser
+(`localStorage`) and persists across sessions. Built-in themes are isolated under their own
+`[data-skin='...']` selectors in `web/src/styles.css`; illustrated assets live in `woodland.tsx`,
+`rain.tsx`, `forest.tsx` and `hearth.tsx`, and the custom editor lives in `CustomThemeEditor.tsx`.
+Layout is desktop-first and works on tablet and phone (drawer navigation).
 
 ---
 
@@ -343,8 +357,9 @@ littlehome/
 │  └─ src/
 │     ├─ main.tsx, App.tsx shell, routing, keyboard shortcuts, theme
 │     ├─ styles.css        design tokens + components (light/dark)
-│     ├─ api.ts, utils.ts, ui.tsx, toast.tsx, auth.tsx, theme.ts (light/dark + Classic/Woodland skin)
-│     ├─ woodland.tsx     inline SVG ornaments for the Woodland theme
+│     ├─ api.ts, utils.ts, ui.tsx, toast.tsx, auth.tsx, theme.ts (light/dark, skins, custom theme, random picker)
+│     ├─ woodland.tsx, rain.tsx, forest.tsx, hearth.tsx  inline SVG artwork for the themed looks
+│     ├─ CustomThemeEditor.tsx  live editor for the user-defined theme
 │     ├─ AiPanels.tsx     weekly review, rediscover, goal plan modal, on-this-day mini
 │     ├─ Markdown.tsx, RichText.tsx, QuickCapture.tsx, SearchPalette.tsx, TaskModal.tsx
 │     ├─ focusShared.tsx   timer context/provider, formatting, category chips, time panels, Hackatime line
@@ -633,15 +648,20 @@ the dashboard), production first-run setup (left for the owner), and a physical 
   person's private instance.
 - **Calendar is read-only by default.** Creating, editing and deleting events needs
   `CALENDAR_APP_PASSWORD`. Only local events can be changed; Google/external events and calendar
-  tasks are read-only by design. All-day events that the calendar API marks `allDay: false` (some
-  imported holidays) appear with the times the API gives (e.g. 01:00–01:00 CET). The device feed
-  only covers the next 62 days; older ranges come from the ICS export (local events only).
+  tasks are read-only by design. Imported holidays that the calendar API returns with
+  `allDay: false` are shown as all-day when their start and end are whole-day UTC-midnight
+  boundaries; other events appear with the times the API gives. The device feed only covers the
+  next 62 days; older ranges come from the ICS export (local events only).
 - **Reminders** (habits) use the browser Notification API and only fire while a LittleHome tab is
   open. There is no server push and no service worker; LittleHome is not a PWA.
 - **AI** is optional and off by default. It needs an OpenAI-compatible endpoint; nothing works
   worse without it. AI suggestions are unverified text from that provider and never saved until you save them. Real provider calls were not exercised in this environment: tests use a local stub server for OpenAI and Open Library, so live provider behaviour (latency, model quality, rate limits) is unverified. Ask answers depend on retrieval quality; answers can still miss records that were not retrieved. Follow-up questions are limited to one per entry by design.
 - **Book lookup** uses the public Open Library API; cover images load from covers.openlibrary.org in the browser. Results depend on that service and need network access from the server.
-- **Themes:** Cozy Woodland was checked in the local Chromium preview at desktop and mobile widths in light and dark mode, including the theme switch, persistence across reload and switching back to Classic. Pixel-level checks were done from screenshots at a reduced scale, and reduced-motion rendering was checked from the CSS rule rather than with a motion-emulation run.
+- **Themes:** Classic, Cozy Woodland, Cozy Rain, Forest, Hearthside, the custom theme editor and the
+  random picker were checked in the local Chromium preview at desktop and mobile widths in light and
+  dark mode, including persistence across reloads and no-repeat random picks. Checks were done from
+  screenshots and DOM measurements; reduced-motion rendering is covered by CSS rules rather than a
+  dedicated motion-emulation run.
 - **Backups** on the Pi are automatic: a daily systemd timer at 03:30 keeps 30 days of database snapshots and 14 days of uploads archives in the data folder. Elsewhere backups are manual (button/CLI). Off-site copies are not configured.
 - **Search** is case-insensitive substring matching per module (no fuzzy ranking or stemming).
 - **Habit statistics:** daily streaks skip a still-open today. Weekly habits count weeks where the
