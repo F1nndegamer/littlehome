@@ -402,11 +402,13 @@ export function AttachmentsEditor({
 }
 
 /* -------------------------------------------------------------- small bits */
+/** The shared five-point mood scale, from low (1) to bright (5). */
+export const MOOD_EMOJIS = ['😞', '😕', '🙂', '😊', '😄'];
+
 export function MoodPicker({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
-  const moods = ['😞', '😕', '🙂', '😊', '😄'];
   return (
     <div className="mood-picker" role="group" aria-label="Mood">
-      {moods.map((m, i) => (
+      {MOOD_EMOJIS.map((m, i) => (
         <button
           key={m}
           type="button"

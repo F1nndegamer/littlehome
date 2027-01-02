@@ -24,6 +24,7 @@ import { chatgptImportRouter } from './chatgptImport.js';
 import { weatherRouter } from './routes/weather.js';
 import { todayRouter } from './today.js';
 import { notificationsRouter } from './reminders.js';
+import { moodRouter } from './mood.js';
 import { DEFAULT_SETTINGS, setSetting } from './automations.js';
 
 export function createApp(db: DB, options: { staticDir?: string } = {}) {
@@ -101,6 +102,7 @@ export function createApp(db: DB, options: { staticDir?: string } = {}) {
   app.use('/api/weather', weatherRouter());
   app.use('/api/today', todayRouter(db));
   app.use('/api/notifications', notificationsRouter(db));
+  app.use('/api/mood', moodRouter(db));
   app.use('/api/links', linksRouter(db));
   app.use('/api/chatgpt-import', chatgptImportRouter(db));
   app.use('/api', goalBreakdownRouter(db));

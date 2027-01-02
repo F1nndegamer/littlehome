@@ -152,6 +152,11 @@ Seeded data is disposable and lives only in the local, gitignored `data/` folder
 - Steps: open Home `/`
 - Expect: a small Rediscover card shows resting projects, stale goals and old notes as links. It is hidden when there is nothing to show and is hidden while customizing the dashboard.
 
+## Quick mood check-in on Home
+- Start: signed in on Home `/`
+- Steps: click one mood face (Rough, Low, Okay, Good, Great) on the Quick mood card; try a second face within 15 minutes; click Edit on the saved check-in, pick another face and press "Save mood"; after 15 minutes, click a face again
+- Expect: one click saves the mood with a "Mood saved" toast; the card shows the time, face and label under "Today's mood check-ins" and the count rises. Until 15 minutes pass, the faces are disabled and the card reads "Next check-in in N min". Editing changes that check-in's mood without adding a new one or resetting the wait; the mood buttons stay disabled until the original 15 minutes pass. After 15 minutes a new face adds a second check-in for the same day. The card is hidden while customizing the dashboard. When the server answers 429, an error toast shows the server message, for example "You can check in again in 12 minutes", and the card reloads its countdown.
+
 ## Push notifications and reminders
 - Start: signed in as the owner, desktop browser or installed phone app, Settings → Notifications & reminders
 - Steps: press "Turn on notifications for this device", allow the permission, press "Send test"; turn on the morning reminder, evening nudge and Sunday weekly review times and press "Save reminder settings"; close all LittleHome tabs or windows; wait for the reminder time

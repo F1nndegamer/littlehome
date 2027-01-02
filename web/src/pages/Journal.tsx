@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { NotebookPen, Sparkles, Plus, CalendarDays } from 'lucide-react';
 import { qs } from '../api';
 import { useFetch, useDebounced, formatDate, relativeDay, todayKey } from '../utils';
-import { PageHeader, EmptyState, Loading, ErrorBanner, SearchInput } from '../ui';
+import { PageHeader, EmptyState, Loading, ErrorBanner, SearchInput, MOOD_EMOJIS } from '../ui';
 
 export function JournalList() {
   const navigate = useNavigate();
@@ -79,7 +79,7 @@ export function JournalList() {
                   <h3 className="truncate">{e.title || '(untitled entry)'}</h3>
                 </div>
                 <div className="row" style={{ flexShrink: 0 }}>
-                  {e.mood && <span aria-label={`Mood ${e.mood} of 5`} style={{ fontSize: '1.05rem' }}>{['😞', '😕', '🙂', '😊', '😄'][e.mood - 1]}</span>}
+                  {e.mood && <span aria-label={`Mood ${e.mood} of 5`} style={{ fontSize: '1.05rem' }}>{MOOD_EMOJIS[e.mood - 1]}</span>}
                   {e.isDraft && <span className="chip chip-gold">Draft</span>}
                 </div>
               </div>

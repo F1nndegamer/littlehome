@@ -566,6 +566,22 @@ CREATE TABLE push_subscriptions (
 CREATE INDEX idx_push_subscriptions_user ON push_subscriptions(user_id);
 `,
   },
+  {
+    id: 5,
+    name: 'quick mood check-ins',
+    sql: `
+CREATE TABLE mood_checkins (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  date TEXT NOT NULL,
+  mood INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX idx_mood_checkins_user_date ON mood_checkins(user_id, date);
+CREATE INDEX idx_mood_checkins_user_created ON mood_checkins(user_id, created_at);
+`,
+  },
 ];
 
 export function migrate(database: DB): void {

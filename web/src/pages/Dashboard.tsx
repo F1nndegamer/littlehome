@@ -27,6 +27,7 @@ import { HearthScene, HearthDivider } from '../hearth';
 import { DynamicScene, useDynamicStatus } from '../dynamicVisuals';
 import { TodayCard, HomeRediscoverCard } from '../TodayFlow';
 import { MoodscapeHome } from '../MoodscapeHome';
+import { QuickMoodCard } from '../MoodCheckin';
 
 /* ------------------------------------------------------------- widget defs */
 export const WIDGET_DEFS: Record<string, { label: string; description: string; icon: React.ReactNode; defaultSize: 'sm' | 'md' | 'lg' }> = {
@@ -637,6 +638,7 @@ export function Dashboard() {
 
       {!editing && (
         <>
+          <QuickMoodCard />
           <TodayCard />
           <HomeRediscoverCard />
         </>

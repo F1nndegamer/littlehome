@@ -4012,8 +4012,30 @@ a.ref-chip:hover { border-color: var(--gold); text-decoration: none; }
 .today-weekly { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px dashed color-mix(in srgb, var(--gold) 55%, var(--border)); background: color-mix(in srgb, var(--gold) 7%, var(--surface)); }
 .home-rediscover { padding: 16px 18px; }
 .home-rediscover-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* Quick mood check-in */
+.mood-card { padding: 16px 18px; }
+.mood-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.mood-title { font-size: 1.12rem; margin-top: 2px; }
+.mood-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.mood-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 9px 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease; }
+.mood-choice:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-3); transform: translateY(-1px); }
+.mood-choice:disabled { cursor: default; opacity: 0.5; }
+.mood-choice.current, .mood-choice.selected { border-color: color-mix(in srgb, var(--moss) 55%, var(--border)); background: var(--sage-soft); }
+.mood-choice.current { opacity: 1; }
+.mood-choice.selected { box-shadow: 0 0 0 2px color-mix(in srgb, var(--moss) 24%, transparent); }
+.mood-emoji { font-size: 1.5rem; line-height: 1.1; }
+.mood-label { font-size: 0.76rem; line-height: 1.2; color: var(--text-soft); }
+.mood-choice.current .mood-label, .mood-choice.selected .mood-label { color: var(--forest-deep); font-weight: 600; }
+.mood-foot { margin-top: 8px; }
+.mood-today { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); display: grid; gap: 2px; }
+.mood-today-row { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.mood-today-time { width: 42px; flex-shrink: 0; }
+.mood-today-emoji { font-size: 1.05rem; line-height: 1; }
 @media (max-width: 760px) {
   .home-rediscover-grid { grid-template-columns: 1fr; gap: 12px; }
   .today-card { padding: 14px; }
   .today-step-status { margin-left: 0; }
+  .mood-card { padding: 14px; }
+  .mood-row { gap: 6px; }
+  .mood-emoji { font-size: 1.35rem; }
 }
